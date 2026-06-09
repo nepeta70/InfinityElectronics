@@ -1,14 +1,14 @@
+using InfinityElectronics.Domain.Models;
+using InfinityElectronics.Domain.Ports;
 using System.Collections.Concurrent;
-using InfinityElectronics.Core.Interfaces;
-using InfinityElectronics.Core.Models;
 
-namespace InfinityElectronics.Api.Infrastructure;
+namespace InfinityElectronics.Infrastructure.Repositories;
 
 /// <summary>
 /// Thread-safe in-memory stores for local development and unit testing.
 /// Swap for EF Core / Npgsql-backed implementations in production.
 /// </summary>
-public sealed class InMemoryProductRepository : IProductRepository
+public sealed class InMemoryProductRepository : IProductReadRepository, IProductWriteRepository
 {
     private static readonly ConcurrentDictionary<string, Product> Store = new();
 
@@ -29,10 +29,9 @@ public sealed class InMemoryProductRepository : IProductRepository
         if (q.MaxPrice is { } max) query = query.Where(p => p.Price <= max);
 
         var ordered = query.OrderBy(p => p.Title).ToList();
-        IReadOnlyList<Product> page = ordered
+        IReadOnlyList<Product> page = [.. ordered
             .Skip((q.Page - 1) * q.PageSize)
-            .Take(q.PageSize)
-            .ToList();
+            .Take(q.PageSize)];
 
         return Task.FromResult((page, ordered.Count));
     }
@@ -50,7 +49,7 @@ public sealed class InMemoryProductRepository : IProductRepository
     }
 }
 
-public sealed class InMemoryCategoryRepository : ICategoryRepository
+public sealed class InMemoryCategoryRepository : ICategoryWriteRepository, ICategoryReadRepository
 {
     private static readonly ConcurrentDictionary<string, Category> Store = new();
 

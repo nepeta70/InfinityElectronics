@@ -1,5 +1,6 @@
+using InfinityElectronics.Api.Filters;
 using InfinityElectronics.Api.Models;
-using InfinityElectronics.Core.Interfaces;
+using InfinityElectronics.Domain.Ports;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace InfinityElectronics.Api.Endpoints;
@@ -16,7 +17,8 @@ public static class ProductEndpoints
         group.MapGet("/", ListProducts)
             .WithName("ListProducts")
             .WithSummary("List products")
-            .WithDescription("Returns a paginated, filterable list of products.");
+            .WithDescription("Returns a paginated, filterable list of products.")
+            .AddEndpointFilter<ProductRequestValidationFilter>();
 
         group.MapGet("/{id}", GetProduct)
             .WithName("GetProduct")
@@ -29,43 +31,39 @@ public static class ProductEndpoints
 
     // ── Handlers ─────────────────────────────────────────────────────────────
 
-    internal static async Task<Results<Ok<ProductListResponse>, BadRequest<ProblemResponse>>> ListProducts(
-        IProductRepository repo,
-        string? categoryId = null,
-        string? search = null,
-        decimal? minPrice = null,
-        decimal? maxPrice = null,
-        int page = 1,
-        int pageSize = 24,
+    internal static async Task<Results<Ok<PagedResult<ProductSummary>>, BadRequest<ProblemResponse>>> ListProducts(
+        [AsParameters] GetProductsRequest request,
+        IProductReadRepository repo,
         CancellationToken ct = default)
     {
-        if (page < 1)
-            return TypedResults.BadRequest(new ProblemResponse("page must be >= 1"));
+        // Explicitly map the sanitized public DTO parameters to your internal domain query
+        var query = new ProductQuery(
+            request.CategoryId?.Trim(),
+            request.Search?.Trim(),
+            request.MinPrice,
+            request.MaxPrice,
+            request.Page,
+            request.PageSize
+        );
 
-        if (pageSize is < 1 or > 100)
-            return TypedResults.BadRequest(new ProblemResponse("pageSize must be between 1 and 100"));
-
-        if (minPrice > maxPrice)
-            return TypedResults.BadRequest(new ProblemResponse("minPrice must be <= maxPrice"));
-
-        var query = new ProductQuery(categoryId, search, minPrice, maxPrice, page, pageSize);
+        // Send the internal query to your repository
         var (items, total) = await repo.GetProductsAsync(query, ct);
 
         var summaries = items
             .Select(p => new ProductSummary(p.Id, p.Title, p.Price, p.Image, p.Category?.Name))
             .ToList();
 
-        return TypedResults.Ok(new ProductListResponse(
+        return TypedResults.Ok(new PagedResult<ProductSummary>(
             summaries,
-            page,
-            pageSize,
+            request.Page,
+            request.PageSize,
             total,
-            TotalPages: (int)Math.Ceiling((double)total / pageSize)));
+            TotalPages: (int)Math.Ceiling((double)total / request.PageSize)));
     }
 
     internal static async Task<Results<Ok<ProductDetailResponse>, NotFound<ProblemResponse>>> GetProduct(
         string id,
-        IProductRepository repo,
+        IProductReadRepository repo,
         CancellationToken ct = default)
     {
         var product = await repo.GetByIdAsync(id, ct);

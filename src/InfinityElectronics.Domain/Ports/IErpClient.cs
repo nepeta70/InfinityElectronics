@@ -1,4 +1,4 @@
-namespace InfinityElectronics.Core.Interfaces;
+namespace InfinityElectronics.Domain.Ports;
 
 public interface IErpClient
 {

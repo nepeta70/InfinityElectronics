@@ -1,4 +1,4 @@
-namespace InfinityElectronics.Core.Models;
+namespace InfinityElectronics.Domain.Models;
 
 public sealed class Product
 {

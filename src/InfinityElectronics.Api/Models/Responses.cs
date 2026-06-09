@@ -16,13 +16,13 @@ public sealed record ProductSummary(
     string? Image,
     string? CategoryName);
 
-public sealed record ProductListResponse(
-    IReadOnlyList<ProductSummary> Items,
+public sealed record CategoryDto(string Id, string Name);
+
+public sealed record ProblemResponse(string Error);
+
+public sealed record PagedResult<T>(
+    IReadOnlyList<T> Items,
     int Page,
     int PageSize,
     int TotalCount,
     int TotalPages);
-
-public sealed record CategoryDto(string Id, string Name);
-
-public sealed record ProblemResponse(string Error);

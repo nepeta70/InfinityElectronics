@@ -1,7 +1,7 @@
-using System.Net.Http.Json;
-using InfinityElectronics.Core.Interfaces;
+using InfinityElectronics.Domain.Ports;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Net.Http.Json;
 
 namespace InfinityElectronics.ERP.Sync;
 

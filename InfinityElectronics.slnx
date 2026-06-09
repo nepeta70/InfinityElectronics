@@ -1,8 +1,9 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/InfinityElectronics.Api/InfinityElectronics.Api.csproj" />
-    <Project Path="src/InfinityElectronics.Core/InfinityElectronics.Core.csproj" />
+    <Project Path="src/InfinityElectronics.Domain/InfinityElectronics.Domain.csproj" />
     <Project Path="src/InfinityElectronics.ERP.Sync/InfinityElectronics.ERP.Sync.csproj" />
+    <Project Path="src/InfinityElectronics.Infrastructure/InfinityElectronics.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/InfinityElectronics.Api.Tests/InfinityElectronics.Api.Tests.csproj" />

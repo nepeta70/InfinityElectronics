@@ -1,5 +1,5 @@
-using InfinityElectronics.Core.Interfaces;
-using InfinityElectronics.Core.Models;
+using InfinityElectronics.Domain.Models;
+using InfinityElectronics.Domain.Ports;
 using InfinityElectronics.ERP.Sync;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -9,9 +9,9 @@ namespace InfinityElectronics.Api.Tests;
 
 public sealed class ProductSyncServiceTests
 {
-    private readonly Mock<IErpClient>          _erp        = new();
-    private readonly Mock<IProductRepository>  _products   = new();
-    private readonly Mock<ICategoryRepository> _categories = new();
+    private readonly Mock<IErpClient> _erp = new();
+    private readonly Mock<IProductWriteRepository> _products = new();
+    private readonly Mock<ICategoryWriteRepository> _categories = new();
 
     private ProductSyncService CreateSut() => new(
         _erp.Object, _products.Object, _categories.Object,
@@ -37,7 +37,7 @@ public sealed class ProductSyncServiceTests
         _categories.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Category>>(), default))
                    .Returns(Task.CompletedTask);
 
-        var result = await CreateSut().RunAsync();
+        var result = await CreateSut().RunAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(2, result.ProductsSynced);
         Assert.Equal(1, result.CategoriesSynced);
@@ -54,7 +54,7 @@ public sealed class ProductSyncServiceTests
 
         SetupNoopUpserts();
 
-        var result = await CreateSut().RunAsync();
+        var result = await CreateSut().RunAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(1, result.Skipped);
         Assert.Equal(0, result.ProductsSynced);
@@ -69,7 +69,7 @@ public sealed class ProductSyncServiceTests
 
         SetupNoopUpserts();
 
-        var result = await CreateSut().RunAsync();
+        var result = await CreateSut().RunAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(1, result.ProductsSynced);
         Assert.Equal(1, result.Warnings);

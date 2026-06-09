@@ -1,4 +1,4 @@
-using InfinityElectronics.Core.Interfaces;
+using InfinityElectronics.Domain.Ports;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace InfinityElectronics.Api.Infrastructure;

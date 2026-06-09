@@ -2,7 +2,8 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY src/InfinityElectronics.Core/InfinityElectronics.Core.csproj           InfinityElectronics.Core/
+COPY src/InfinityElectronics.Core/InfinityElectronics.Domain.csproj           InfinityElectronics.Domain/
+COPY src/InfinityElectronics.Core/InfinityElectronics.Infrastructure.csproj           InfinityElectronics.Infrastructure/
 COPY src/InfinityElectronics.ERP.Sync/InfinityElectronics.ERP.Sync.csproj   InfinityElectronics.ERP.Sync/
 COPY src/InfinityElectronics.Api/InfinityElectronics.Api.csproj             InfinityElectronics.Api/
 

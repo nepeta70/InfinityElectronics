@@ -1,5 +1,5 @@
-using InfinityElectronics.Core.Interfaces;
-using InfinityElectronics.Core.Models;
+using InfinityElectronics.Domain.Models;
+using InfinityElectronics.Domain.Ports;
 using Microsoft.Extensions.Logging;
 
 namespace InfinityElectronics.ERP.Sync;
@@ -17,11 +17,11 @@ namespace InfinityElectronics.ERP.Sync;
 /// </summary>
 public sealed class ProductSyncService(
     IErpClient erp,
-    IProductRepository products,
-    ICategoryRepository categories,
+    IProductWriteRepository products,
+    ICategoryWriteRepository categoryWriteRepo,
     ILogger<ProductSyncService> logger)
 {
-    private const int BatchSize = 100;
+    private const int BatchSize = 100; // In production it should be configurable
 
     public async Task<SyncResult> RunAsync(CancellationToken ct = default)
     {
@@ -36,7 +36,7 @@ public sealed class ProductSyncService(
             .Select(c => new Category { Id = c.Id, Name = c.Name, Description = c.Description, LastSyncedAt = syncedAt })
             .ToList();
 
-        await categories.UpsertAsync(categoryModels, ct);
+        await categoryWriteRepo.UpsertAsync(categoryModels, ct);
 
         var validCategoryIds = categoryModels
             .Select(c => c.Id)
