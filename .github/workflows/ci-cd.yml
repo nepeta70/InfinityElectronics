@@ -1,0 +1,139 @@
+name: CI / CD — InfinityElectronics API
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}/api
+  DOTNET_VERSION: "8.0.x"
+
+jobs:
+  # ── Build & Test ─────────────────────────────────────────────────────────────
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Run unit tests
+        run: >
+          dotnet test
+          --no-build --configuration Release
+          --logger trx
+          --results-directory TestResults
+          --collect:"XPlat Code Coverage"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/
+
+  # ── Build & Push Docker image ─────────────────────────────────────────────
+  docker-build-push:
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image-tag: ${{ steps.meta.outputs.tags }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ── Deploy to Azure (blue-green via container apps) ───────────────────────
+  deploy:
+    needs: docker-build-push
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      # Deploy new revision — Container Apps creates it alongside old one
+      - name: Deploy new revision
+        uses: azure/container-apps-deploy-action@v1
+        with:
+          resourceGroup: ${{ secrets.AZURE_RG }}
+          containerAppName: infinity-electronics-api
+          imageToDeploy: ${{ needs.docker-build-push.outputs.image-tag }}
+          targetPort: 8080
+
+      # Gradual traffic shift: start at 10% and ramp to 100%
+      - name: Shift traffic (10%)
+        run: |
+          az containerapp ingress traffic set \
+            --name infinity-electronics-api \
+            --resource-group ${{ secrets.AZURE_RG }} \
+            --revision-weight latest=10 previous=90
+
+      - name: Smoke test new revision
+        run: |
+          REVISION_URL=$(az containerapp revision list \
+            --name infinity-electronics-api \
+            --resource-group ${{ secrets.AZURE_RG }} \
+            --query "[0].properties.fqdn" -o tsv)
+          curl --fail "https://${REVISION_URL}/health"
+
+      - name: Promote to 100% traffic
+        run: |
+          az containerapp ingress traffic set \
+            --name infinity-electronics-api \
+            --resource-group ${{ secrets.AZURE_RG }} \
+            --revision-weight latest=100
+
+      - name: Deactivate old revision
+        run: |
+          OLD=$(az containerapp revision list \
+            --name infinity-electronics-api \
+            --resource-group ${{ secrets.AZURE_RG }} \
+            --query "[1].name" -o tsv)
+          az containerapp revision deactivate \
+            --name infinity-electronics-api \
+            --resource-group ${{ secrets.AZURE_RG }} \
+            --revision "$OLD"

@@ -1,0 +1,14 @@
+namespace InfinityElectronics.Core.Models;
+
+public sealed class Product
+{
+    public required string Id { get; init; }
+    public required string Title { get; init; }
+    public decimal Price { get; init; }
+    public required string Description { get; init; }
+    public required string CategoryId { get; init; }
+    public string? Image { get; init; }
+    public Category? Category { get; init; }
+    public DateTime LastSyncedAt { get; init; }
+    public DateTime UpdatedAt { get; init; }
+}

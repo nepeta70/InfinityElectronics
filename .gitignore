@@ -1,0 +1,47 @@
+##   .NET Core / .NET 10
+#########################
+[Bb]in/
+[Oo]bj/
+*.suo
+*.user
+*.userosscache
+*.sln.docuser
+*.userprefs
+*.ide/
+
+##   Visual Studio 2022 / SLNX Format Cache
+#########################
+.vs/
+_ReSharper*/
+*.[Cc]sproj.user
+*.slnx.user
+
+##   Rider / JetBrains IDE
+#########################
+.idea/
+*.sln.iml
+
+##   Visual Studio Code
+#########################
+.vscode/
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+##   Testing Artifacts
+#########################
+TestResults/
+*.trx
+*.vstest/
+*.msCoverageSourceRootsMapping*
+
+##   Docker & Local Containers
+#########################
+.dockerignore
+# Ignore local docker compose development overrides if needed
+# docker-compose.override.yml
+
+##   Operating System Files
+#########################
+[Tt]humbs.db
+*.DS_Store

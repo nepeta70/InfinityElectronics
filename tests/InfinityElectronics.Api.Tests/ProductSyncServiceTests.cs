@@ -1,0 +1,83 @@
+using InfinityElectronics.Core.Interfaces;
+using InfinityElectronics.Core.Models;
+using InfinityElectronics.ERP.Sync;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using Xunit;
+
+namespace InfinityElectronics.Api.Tests;
+
+public sealed class ProductSyncServiceTests
+{
+    private readonly Mock<IErpClient>          _erp        = new();
+    private readonly Mock<IProductRepository>  _products   = new();
+    private readonly Mock<ICategoryRepository> _categories = new();
+
+    private ProductSyncService CreateSut() => new(
+        _erp.Object, _products.Object, _categories.Object,
+        NullLogger<ProductSyncService>.Instance);
+
+    [Fact]
+    public async Task RunAsync_SyncsAllValidProducts()
+    {
+        _erp.Setup(e => e.FetchCategoriesAsync(default))
+            .ReturnsAsync([new ErpCategory("cat-01", "Laptops", "Portable computers")]);
+
+        _erp.Setup(e => e.FetchProductsAsync(default))
+            .ReturnsAsync(
+            [
+                new("el-01", "UltraThin Laptop", 999.99m, "Sleek laptop", "cat-01", null),
+                new("el-02", "Tablet Pro", 599.99m, "Powerful tablet", "cat-01", null),
+            ]);
+
+        var upserted = new List<Product>();
+        _products.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Product>>(), default))
+                 .Callback<IEnumerable<Product>, CancellationToken>((p, _) => upserted.AddRange(p))
+                 .Returns(Task.CompletedTask);
+        _categories.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Category>>(), default))
+                   .Returns(Task.CompletedTask);
+
+        var result = await CreateSut().RunAsync();
+
+        Assert.Equal(2, result.ProductsSynced);
+        Assert.Equal(1, result.CategoriesSynced);
+        Assert.Equal(0, result.Skipped);
+        Assert.Contains(upserted, p => p.Id == "el-01");
+    }
+
+    [Fact]
+    public async Task RunAsync_SkipsProducts_WithMissingId()
+    {
+        _erp.Setup(e => e.FetchCategoriesAsync(default)).ReturnsAsync([]);
+        _erp.Setup(e => e.FetchProductsAsync(default))
+            .ReturnsAsync([new("", "No Id", 10m, "Bad", "cat-01", null)]);
+
+        SetupNoopUpserts();
+
+        var result = await CreateSut().RunAsync();
+
+        Assert.Equal(1, result.Skipped);
+        Assert.Equal(0, result.ProductsSynced);
+    }
+
+    [Fact]
+    public async Task RunAsync_WarnsOnOrphanedCategory_ButStillImports()
+    {
+        _erp.Setup(e => e.FetchCategoriesAsync(default)).ReturnsAsync([]);
+        _erp.Setup(e => e.FetchProductsAsync(default))
+            .ReturnsAsync([new("el-99", "Mystery", 50m, "Unknown cat", "cat-unknown", null)]);
+
+        SetupNoopUpserts();
+
+        var result = await CreateSut().RunAsync();
+
+        Assert.Equal(1, result.ProductsSynced);
+        Assert.Equal(1, result.Warnings);
+    }
+
+    private void SetupNoopUpserts()
+    {
+        _products.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Product>>(), default)).Returns(Task.CompletedTask);
+        _categories.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Category>>(), default)).Returns(Task.CompletedTask);
+    }
+}
