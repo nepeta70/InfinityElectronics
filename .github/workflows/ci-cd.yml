@@ -91,6 +91,10 @@ jobs:
     needs: docker-build-push
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
     #environment: production
     steps:
       - name: Azure login
