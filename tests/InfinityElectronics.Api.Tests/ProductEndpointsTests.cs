@@ -30,7 +30,7 @@ public sealed class ProductEndpointsTests
         repo.Setup(r => r.GetProductsAsync(It.IsAny<ProductQuery>(), default))
             .ReturnsAsync(((IReadOnlyList<Product>)[SampleProduct], 1));
 
-        var result = await ProductEndpoints.ListProducts(new GetProductsRequest(), repo.Object, TestContext.Current.CancellationToken);
+        var result = await ProductEndpoints.ListProducts(new GetProductsRequest(), repo.Object);
 
         var ok = Assert.IsType<Ok<PagedResult<ProductSummary>>>(result.Result);
         Assert.Equal(1, ok.Value!.TotalCount);
@@ -45,7 +45,7 @@ public sealed class ProductEndpointsTests
         var repo = new Mock<IProductReadRepository>();
         repo.Setup(r => r.GetByIdAsync("el-01", default)).ReturnsAsync(SampleProduct);
 
-        var result = await ProductEndpoints.GetProduct("el-01", repo.Object, TestContext.Current.CancellationToken);
+        var result = await ProductEndpoints.GetProduct("el-01", repo.Object);
 
         var ok = Assert.IsType<Ok<ProductDetailResponse>>(result.Result);
         Assert.Equal("el-01", ok.Value!.Id);
@@ -58,7 +58,7 @@ public sealed class ProductEndpointsTests
         var repo = new Mock<IProductReadRepository>();
         repo.Setup(r => r.GetByIdAsync("el-99", default)).ReturnsAsync((Product?)null);
 
-        var result = await ProductEndpoints.GetProduct("el-99", repo.Object, TestContext.Current.CancellationToken);
+        var result = await ProductEndpoints.GetProduct("el-99", repo.Object);
 
         var notFound = Assert.IsType<NotFound<ProblemResponse>>(result.Result);
         Assert.Contains("el-99", notFound.Value!.Error);

@@ -37,7 +37,7 @@ public sealed class ProductSyncServiceTests
         _categories.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Category>>(), default))
                    .Returns(Task.CompletedTask);
 
-        var result = await CreateSut().RunAsync(TestContext.Current.CancellationToken);
+        var result = await CreateSut().RunAsync();
 
         Assert.Equal(2, result.ProductsSynced);
         Assert.Equal(1, result.CategoriesSynced);
@@ -54,7 +54,7 @@ public sealed class ProductSyncServiceTests
 
         SetupNoopUpserts();
 
-        var result = await CreateSut().RunAsync(TestContext.Current.CancellationToken);
+        var result = await CreateSut().RunAsync();
 
         Assert.Equal(1, result.Skipped);
         Assert.Equal(0, result.ProductsSynced);
@@ -69,7 +69,7 @@ public sealed class ProductSyncServiceTests
 
         SetupNoopUpserts();
 
-        var result = await CreateSut().RunAsync(TestContext.Current.CancellationToken);
+        var result = await CreateSut().RunAsync();
 
         Assert.Equal(1, result.ProductsSynced);
         Assert.Equal(1, result.Warnings);
