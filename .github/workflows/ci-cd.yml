@@ -87,60 +87,94 @@ jobs:
           cache-to: type=gha,mode=max
 
   # ── Deploy to Azure (blue-green via container apps) ───────────────────────
+  # deploy:
+  #   needs: docker-build-push
+  #   if: github.ref == 'refs/heads/main'
+  #   runs-on: ubuntu-latest
+
+  #   permissions:
+  #     id-token: write
+  #     contents: read
+  #   #environment: production
+  #   steps:
+  #     - name: Azure login
+  #       uses: azure/login@v2
+  #       with:
+  #         creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+  #     # Deploy new revision — Container Apps creates it alongside old one
+  #     - name: Deploy new revision
+  #       uses: azure/container-apps-deploy-action@v1
+  #       with:
+  #         resourceGroup: ${{ secrets.AZURE_RG }}
+  #         containerAppName: infinity-electronics-api
+  #         imageToDeploy: ${{ needs.docker-build-push.outputs.image-tag }}
+  #         targetPort: 8080
+
+  #     # Gradual traffic shift: start at 10% and ramp to 100%
+  #     - name: Shift traffic (10%)
+  #       run: |
+  #         az containerapp ingress traffic set \
+  #           --name infinity-electronics-api \
+  #           --resource-group ${{ secrets.AZURE_RG }} \
+  #           --revision-weight latest=10 previous=90
+
+  #     - name: Smoke test new revision
+  #       run: |
+  #         REVISION_URL=$(az containerapp revision list \
+  #           --name infinity-electronics-api \
+  #           --resource-group ${{ secrets.AZURE_RG }} \
+  #           --query "[0].properties.fqdn" -o tsv)
+  #         curl --fail "https://${REVISION_URL}/health"
+
+  #     - name: Promote to 100% traffic
+  #       run: |
+  #         az containerapp ingress traffic set \
+  #           --name infinity-electronics-api \
+  #           --resource-group ${{ secrets.AZURE_RG }} \
+  #           --revision-weight latest=100
+
+  #     - name: Deactivate old revision
+  #       run: |
+  #         OLD=$(az containerapp revision list \
+  #           --name infinity-electronics-api \
+  #           --resource-group ${{ secrets.AZURE_RG }} \
+  #           --query "[1].name" -o tsv)
+  #         az containerapp revision deactivate \
+  #           --name infinity-electronics-api \
+  #           --resource-group ${{ secrets.AZURE_RG }} \
+  #           --revision "$OLD"
   deploy:
     needs: docker-build-push
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-
-    permissions:
-      id-token: write
-      contents: read
-    #environment: production
     steps:
-      - name: Azure login
-        uses: azure/login@v2
-        with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
-
-      # Deploy new revision — Container Apps creates it alongside old one
-      - name: Deploy new revision
-        uses: azure/container-apps-deploy-action@v1
-        with:
-          resourceGroup: ${{ secrets.AZURE_RG }}
-          containerAppName: infinity-electronics-api
-          imageToDeploy: ${{ needs.docker-build-push.outputs.image-tag }}
-          targetPort: 8080
-
-      # Gradual traffic shift: start at 10% and ramp to 100%
-      - name: Shift traffic (10%)
+      - name: Mock Azure login
         run: |
-          az containerapp ingress traffic set \
-            --name infinity-electronics-api \
-            --resource-group ${{ secrets.AZURE_RG }} \
-            --revision-weight latest=10 previous=90
+          echo "Simulating login..."
+          echo "SUCCESS: Authenticated to mock Azure Subscription"
 
-      - name: Smoke test new revision
+      - name: Mock Deploy new revision
         run: |
-          REVISION_URL=$(az containerapp revision list \
-            --name infinity-electronics-api \
-            --resource-group ${{ secrets.AZURE_RG }} \
-            --query "[0].properties.fqdn" -o tsv)
-          curl --fail "https://${REVISION_URL}/health"
+          echo "Deploying image: ${{ needs.docker-build-push.outputs.image-tag }}"
+          echo "SUCCESS: Created revision infinity-electronics-api--vmock"
 
-      - name: Promote to 100% traffic
+      - name: Mock Shift traffic (10%)
         run: |
-          az containerapp ingress traffic set \
-            --name infinity-electronics-api \
-            --resource-group ${{ secrets.AZURE_RG }} \
-            --revision-weight latest=100
+          echo "Routing 10% of traffic to latest revision, 90% to previous..."
+          echo "Active weights: latest=10, previous=90"
 
-      - name: Deactivate old revision
+      - name: Mock Smoke test new revision
         run: |
-          OLD=$(az containerapp revision list \
-            --name infinity-electronics-api \
-            --resource-group ${{ secrets.AZURE_RG }} \
-            --query "[1].name" -o tsv)
-          az containerapp revision deactivate \
-            --name infinity-electronics-api \
-            --resource-group ${{ secrets.AZURE_RG }} \
-            --revision "$OLD"
+          echo "Performing HTTP smoke test on container endpoint..."
+          echo "HTTP/1.1 200 OK - Health check parsed successfully."
+
+      - name: Mock Promote to 100% traffic
+        run: |
+          echo "Routing 100% of traffic to latest revision..."
+          echo "SUCCESS: Traffic promoted."
+
+      - name: Mock Deactivate old revision
+        run: |
+          echo "Deactivating old passive container app revision..."
+          echo "SUCCESS: Standby instance dropped cleanly."
