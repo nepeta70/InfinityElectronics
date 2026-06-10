@@ -57,7 +57,7 @@
 
 ```mermaid
 flowchart LR
-    A\[Commit] --> B\[Build \& Test]
+    A\[Commit] --> B\[Build & Test]
     B --> C\[Container Image Build]
     C --> D\[Push to GHCR]
     D --> E\[Deploy Staging Revision]
@@ -109,11 +109,11 @@ flowchart LR
 
 |Setting|Storage|Bicep Reference|
 |-|-|-|
-|`ConnectionStrings\_\_Postgres`|Key Vault secret → Container App env var|`ReplaceWithKeyVaultRef!` placeholder|
-|`ConnectionStrings\_\_Redis`|Key Vault secret → Container App env var|`redis.listKeys().primaryKey`|
-|`ASPNETCORE\_ENVIRONMENT` / `DOTNET\_ENVIRONMENT`|Environment parameter|`environment`|
-|`Erp\_\_ProductsUrl`|App configuration / environment variables|`https://ncrecruitmentpubweu.blob.core.windows.net/cases/ecom/products-sample-v1.json`|
-|`Erp\_\_CategoriesUrl`|App configuration / environment variables|`https://ncrecruitmentpubweu.blob.core.windows.net/cases/ecom/categories-sample-v1.json`|
+|`ConnectionStrings__Postgres`|Key Vault secret → Container App env var|`ReplaceWithKeyVaultRef!` placeholder|
+|`ConnectionStrings__Redis`|Key Vault secret → Container App env var|`redis.listKeys().primaryKey`|
+|`ASPNETCORE_ENVIRONMENT` / `DOTNET_ENVIRONMENT`|Environment parameter|`environment`|
+|`Erp__ProductsUrl`|App configuration / environment variables|`https://ncrecruitmentpubweu.blob.core.windows.net/cases/ecom/products-sample-v1.json`|
+|`Erp__CategoriesUrl`|App configuration / environment variables|`https://ncrecruitmentpubweu.blob.core.windows.net/cases/ecom/categories-sample-v1.json`|
 
 > \*\*Note:\*\* The Bicep file currently hardcodes the PostgreSQL admin password as `ReplaceWithKeyVaultRef!`. This should be replaced with a Key Vault reference before production use.
 
