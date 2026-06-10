@@ -1,7 +1,9 @@
-using InfinityElectronics.Api.Filters;
+using FluentValidation;
 using InfinityElectronics.Api.Models;
-using InfinityElectronics.Domain.Ports;
+using InfinityElectronics.Api.Services;
+using InfinityElectronics.Api.Validators;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 
 namespace InfinityElectronics.Api.Endpoints;
 
@@ -17,8 +19,7 @@ public static class ProductEndpoints
         group.MapGet("/", ListProducts)
             .WithName("ListProducts")
             .WithSummary("List products")
-            .WithDescription("Returns a paginated, filterable list of products.")
-            .AddEndpointFilter<ProductRequestValidationFilter>();
+            .WithDescription("Returns a paginated, filterable list of products.");
 
         group.MapGet("/{id}", GetProduct)
             .WithName("GetProduct")
@@ -29,59 +30,32 @@ public static class ProductEndpoints
         return app;
     }
 
-    // ── Handlers ─────────────────────────────────────────────────────────────
-
     internal static async Task<Results<Ok<PagedResult<ProductSummary>>, BadRequest<ProblemResponse>>> ListProducts(
         [AsParameters] GetProductsRequest request,
-        IProductReadRepository repo,
+        [FromServices] IProductQueryService service,
         CancellationToken ct = default)
     {
-        // Explicitly map the sanitized public DTO parameters to your internal domain query
-        var query = new ProductQuery(
-            request.CategoryId?.Trim(),
-            request.Search?.Trim(),
-            request.MinPrice,
-            request.MaxPrice,
-            request.Page,
-            request.PageSize
-        );
+        var validationResult = new GetProductsRequestValidator().Validate(request);
+        if (!validationResult.IsValid)
+        {
+            return TypedResults.BadRequest(new ProblemResponse("Invalid request parameters."));
+        }
 
-        // Send the internal query to your repository
-        var (items, total) = await repo.GetProductsAsync(query, ct);
+        var result = await service.GetProductsAsync(request, ct);
 
-        var summaries = items
-            .Select(p => new ProductSummary(p.Id, p.Title, p.Price, p.Image, p.Category?.Name))
-            .ToList();
-
-        return TypedResults.Ok(new PagedResult<ProductSummary>(
-            summaries,
-            request.Page,
-            request.PageSize,
-            total,
-            TotalPages: (int)Math.Ceiling((double)total / request.PageSize)));
+        return TypedResults.Ok(result);
     }
 
     internal static async Task<Results<Ok<ProductDetailResponse>, NotFound<ProblemResponse>>> GetProduct(
         string id,
-        IProductReadRepository repo,
+        [FromServices] IProductQueryService service,
         CancellationToken ct = default)
     {
-        var product = await repo.GetByIdAsync(id, ct);
+        var product = await service.GetProductDetailAsync(id, ct);
 
         if (product is null)
             return TypedResults.NotFound(new ProblemResponse($"Product '{id}' not found."));
 
-        var category = product.Category is { } cat
-            ? new CategoryDto(cat.Id, cat.Name)
-            : null;
-
-        return TypedResults.Ok(new ProductDetailResponse(
-            product.Id,
-            product.Title,
-            product.Price,
-            product.Description,
-            product.Image,
-            category,
-            product.LastSyncedAt));
+        return TypedResults.Ok(product);
     }
 }

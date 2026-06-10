@@ -1,9 +1,11 @@
 using InfinityElectronics.Api.DependencyInjection;
 using InfinityElectronics.Api.Endpoints;
 using InfinityElectronics.Api.Middleware;
+using InfinityElectronics.Api.Validators;
 using InfinityElectronics.ERP.Sync.DependencyInjection;
 using InfinityElectronics.Infrastructure.DependencyInjection;
 using Scalar.AspNetCore;
+using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +15,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddSecurity(builder.Configuration);
+
+builder.Services.AddValidatorsFromAssemblyContaining<GetProductsRequestValidator>();
 
 // ── Output caching ───────────────────────────────────────────────────────────
 builder.Services.AddOutputCache();
@@ -31,7 +35,10 @@ builder.Services.AddErpServices();
 var app = builder.Build();
 
 app.MapOpenApi();
-app.MapScalarApiReference();     // /scalar/v1
+app.MapScalarApiReference(options =>
+{
+    options.WithTitle("InfinityElectronics Catalog API");
+});     // /scalar/v1
 
 app.UseHttpsRedirection();
 app.UseCors();

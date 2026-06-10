@@ -20,10 +20,10 @@ public sealed class ProductSyncServiceTests
     [Fact]
     public async Task RunAsync_SyncsAllValidProducts()
     {
-        _erp.Setup(e => e.FetchCategoriesAsync(default))
+        _erp.Setup(e => e.FetchCategoriesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync([new ErpCategory("cat-01", "Laptops", "Portable computers")]);
 
-        _erp.Setup(e => e.FetchProductsAsync(default))
+        _erp.Setup(e => e.FetchProductsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(
             [
                 new("el-01", "UltraThin Laptop", 999.99m, "Sleek laptop", "cat-01", null),
@@ -31,13 +31,13 @@ public sealed class ProductSyncServiceTests
             ]);
 
         var upserted = new List<Product>();
-        _products.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Product>>(), default))
+        _products.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Product>>(), It.IsAny<CancellationToken>()))
                  .Callback<IEnumerable<Product>, CancellationToken>((p, _) => upserted.AddRange(p))
                  .Returns(Task.CompletedTask);
-        _categories.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Category>>(), default))
+        _categories.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Category>>(), It.IsAny<CancellationToken>()))
                    .Returns(Task.CompletedTask);
 
-        var result = await CreateSut().RunAsync();
+        var result = await CreateSut().RunAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(2, result.ProductsSynced);
         Assert.Equal(1, result.CategoriesSynced);
@@ -48,13 +48,13 @@ public sealed class ProductSyncServiceTests
     [Fact]
     public async Task RunAsync_SkipsProducts_WithMissingId()
     {
-        _erp.Setup(e => e.FetchCategoriesAsync(default)).ReturnsAsync([]);
-        _erp.Setup(e => e.FetchProductsAsync(default))
+        _erp.Setup(e => e.FetchCategoriesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        _erp.Setup(e => e.FetchProductsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync([new("", "No Id", 10m, "Bad", "cat-01", null)]);
 
         SetupNoopUpserts();
 
-        var result = await CreateSut().RunAsync();
+        var result = await CreateSut().RunAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(1, result.Skipped);
         Assert.Equal(0, result.ProductsSynced);
@@ -63,13 +63,13 @@ public sealed class ProductSyncServiceTests
     [Fact]
     public async Task RunAsync_WarnsOnOrphanedCategory_ButStillImports()
     {
-        _erp.Setup(e => e.FetchCategoriesAsync(default)).ReturnsAsync([]);
-        _erp.Setup(e => e.FetchProductsAsync(default))
+        _erp.Setup(e => e.FetchCategoriesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        _erp.Setup(e => e.FetchProductsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync([new("el-99", "Mystery", 50m, "Unknown cat", "cat-unknown", null)]);
 
         SetupNoopUpserts();
 
-        var result = await CreateSut().RunAsync();
+        var result = await CreateSut().RunAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(1, result.ProductsSynced);
         Assert.Equal(1, result.Warnings);
@@ -77,7 +77,7 @@ public sealed class ProductSyncServiceTests
 
     private void SetupNoopUpserts()
     {
-        _products.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Product>>(), default)).Returns(Task.CompletedTask);
-        _categories.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Category>>(), default)).Returns(Task.CompletedTask);
+        _products.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Product>>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        _categories.Setup(r => r.UpsertAsync(It.IsAny<IEnumerable<Category>>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
     }
 }
