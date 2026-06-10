@@ -20,8 +20,9 @@ builder.Services.AddScoped<IProductQueryService, ProductQueryService>();
 
 builder.Services.AddHealthChecks();
 
+// For endpoint response caching → Redis-backed Output Cache
 builder.Services.AddOutputCache();
-builder.Services.AddStackExchangeRedisCache(o =>
+builder.Services.AddStackExchangeRedisOutputCache(o =>
     o.Configuration = builder.Configuration.GetConnectionString("Redis"));
 
 builder.Services.AddInfrastructureLayer(builder.Configuration);

@@ -2,6 +2,7 @@ using FluentValidation;
 using InfinityElectronics.Api.Models;
 using InfinityElectronics.Api.Services;
 using InfinityElectronics.Api.Validators;
+using InfinityElectronics.Infrastructure.CacheKeys;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,19 +14,23 @@ public static class ProductEndpoints
     {
         var group = app
             .MapGroup("/api/v1/products")
-            .WithTags("Products")
-            .CacheOutput(p => p.Expire(TimeSpan.FromSeconds(60)).SetVaryByQuery("*"));
+            .WithTags("Products");
 
         group.MapGet("/", ListProducts)
             .WithName("ListProducts")
             .WithSummary("List products")
-            .WithDescription("Returns a paginated, filterable list of products.");
+            .WithDescription("Returns a paginated, filterable list of products.")
+            .CacheOutput(p => p.Expire(TimeSpan.FromSeconds(60))
+                           .SetVaryByQuery("*")
+                           .Tag(CacheKeys.ProductAll)
+                           .Tag(CacheKeys.ProductList));
 
         group.MapGet("/{id}", GetProduct)
             .WithName("GetProduct")
             .WithSummary("Get product by ID")
             .WithDescription("Returns full product details including category.")
-            .CacheOutput(p => p.Expire(TimeSpan.FromSeconds(120)));
+            .CacheOutput(p => p.Expire(TimeSpan.FromSeconds(120))
+                .Tag(CacheKeys.ProductAll));
 
         return app;
     }

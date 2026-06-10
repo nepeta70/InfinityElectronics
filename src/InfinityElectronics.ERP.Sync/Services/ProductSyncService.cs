@@ -1,9 +1,12 @@
 using InfinityElectronics.Domain.Models;
 using InfinityElectronics.Domain.Ports;
+using InfinityElectronics.ERP.Sync.Ports;
+using InfinityElectronics.Infrastructure.CacheKeys;
 using InfinityElectronics.Infrastructure.Data;
-using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.OutputCaching;
+using StackExchange.Redis;
 
-namespace InfinityElectronics.ERP.Sync;
+namespace InfinityElectronics.ERP.Sync.Services;
 
 /// <summary>
 /// Orchestrates a full ERP → database sync run.
@@ -16,28 +19,43 @@ namespace InfinityElectronics.ERP.Sync;
 /// ERP is always the source of truth — every run is a full overwrite (upsert).
 /// A failed run is logged and retried at the next interval; it never crashes callers.
 /// </summary>
-public sealed class ProductSyncService(
-    IErpClient erp,
-    IProductWriteRepository products,
-    ICategoryWriteRepository categoryWriteRepo,
-    ILogger<ProductSyncService> logger)
+public sealed class ProductSyncService
 {
     private const int BatchSize = 100; // In production it should be configurable
+    private readonly IDatabase _cache;
+    private readonly IErpClient _erp;
+    private readonly IProductWriteRepository _products;
+    private readonly ICategoryWriteRepository _categoryWriteRepo;
+    private readonly ILogger<ProductSyncService> _logger;
+
+    public ProductSyncService(
+        IErpClient erp,
+        IProductWriteRepository products,
+        ICategoryWriteRepository categoryWriteRepo,
+        IConnectionMultiplexer redis,
+        ILogger<ProductSyncService> logger)
+    {
+        _erp = erp;
+        _products = products;
+        _categoryWriteRepo = categoryWriteRepo;
+        _cache = redis.GetDatabase();
+        _logger = logger;
+    }
 
     public async Task<SyncResult> RunAsync(CancellationToken ct = default)
     {
         var syncedAt = DateTime.UtcNow;
-        logger.LogInformation("ERP sync started at {Time:O}", syncedAt);
+        _logger.LogInformation("ERP sync started at {Time:O}", syncedAt);
 
         // ── 1. Categories ────────────────────────────────────────────────────
-        var erpCategories = await erp.FetchCategoriesAsync(ct);
-        logger.LogInformation("Fetched {Count} categories", erpCategories.Count);
+        var erpCategories = await _erp.FetchCategoriesAsync(ct);
+        _logger.LogInformation("Fetched {Count} categories", erpCategories.Count);
 
         var categoryModels = erpCategories
             .Select(c => new Category { Id = c.Id, Name = c.Name, Description = c.Description, LastSyncedAt = syncedAt })
             .ToList();
 
-        await categoryWriteRepo.UpsertAsync(categoryModels, ct);
+        await _categoryWriteRepo.UpsertAsync(categoryModels, ct);
 
         var categoryById = categoryModels
             .ToDictionary(c => c.Id, StringComparer.OrdinalIgnoreCase);
@@ -46,8 +64,8 @@ public sealed class ProductSyncService(
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         // ── 2. Products ──────────────────────────────────────────────────────
-        var erpProducts = await erp.FetchProductsAsync(ct);
-        logger.LogInformation("Fetched {Count} products", erpProducts.Count);
+        var erpProducts = await _erp.FetchProductsAsync(ct);
+        _logger.LogInformation("Fetched {Count} products", erpProducts.Count);
 
         var result = new SyncResult { CategoriesSynced = categoryModels.Count };
         var valid = new List<Product>(erpProducts.Count);
@@ -56,7 +74,7 @@ public sealed class ProductSyncService(
         {
             if (string.IsNullOrWhiteSpace(p.Id) || string.IsNullOrWhiteSpace(p.Title))
             {
-                logger.LogWarning("Skipping product — missing Id or Title: {@Product}", p);
+                _logger.LogWarning("Skipping product — missing Id or Title: {@Product}", p);
                 result = result with { Skipped = result.Skipped + 1 };
                 continue;
             }
@@ -65,7 +83,7 @@ public sealed class ProductSyncService(
             if (!validCategoryIds.Contains(p.Category))
             {
                 categoryId = Categories.UncategorizedCategoryId;
-                logger.LogWarning("Product {Id} references unknown category '{Cat}' — importing without category link", p.Id, p.Category);
+                _logger.LogWarning("Product {Id} references unknown category '{Cat}' — importing without category link", p.Id, p.Category);
                 result = result with { Warnings = result.Warnings + 1 };
             }
 
@@ -85,14 +103,21 @@ public sealed class ProductSyncService(
         // ── 3. Batch upsert ──────────────────────────────────────────────────
         foreach (var batch in valid.Chunk(BatchSize))
         {
-            await products.UpsertAsync(batch, ct);
+            await _products.UpsertAsync(batch, ct);
             result = result with { ProductsSynced = result.ProductsSynced + batch.Length };
-            logger.LogDebug("Upserted batch of {Count}", batch.Length);
+            _logger.LogDebug("Upserted batch of {Count}", batch.Length);
         }
 
-        logger.LogInformation(
+        _logger.LogInformation(
             "Sync complete — categories: {C}, products: {P}, skipped: {S}, warnings: {W}",
             result.CategoriesSynced, result.ProductsSynced, result.Skipped, result.Warnings);
+
+        // 1. Evict the global product tracker key
+        await _cache.KeyDeleteAsync(CacheKeys.ProductAll);
+
+        // 2. Evict the list endpoint key
+        await _cache.KeyDeleteAsync(CacheKeys.ProductList);
+        _logger.LogInformation("Output cache invalidated for tag 'products'");
 
         return result;
     }

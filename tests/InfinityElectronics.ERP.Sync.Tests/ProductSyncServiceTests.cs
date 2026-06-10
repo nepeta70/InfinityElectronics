@@ -1,7 +1,12 @@
 using InfinityElectronics.Domain.Models;
 using InfinityElectronics.Domain.Ports;
+using InfinityElectronics.ERP.Sync.Ports;
+using InfinityElectronics.ERP.Sync.Services;
+using Microsoft.AspNetCore.OutputCaching;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using StackExchange.Redis;
 
 namespace InfinityElectronics.ERP.Sync.Tests;
 
@@ -10,10 +15,11 @@ public sealed class ProductSyncServiceTests
     private readonly Mock<IErpClient> _erp = new();
     private readonly Mock<IProductWriteRepository> _products = new();
     private readonly Mock<ICategoryWriteRepository> _categories = new();
+    private readonly Mock<IConnectionMultiplexer> _redis = new();
+    private readonly Mock<ILogger<ProductSyncService>> _logger = new();
 
     private ProductSyncService CreateSut() => new(
-        _erp.Object, _products.Object, _categories.Object,
-        NullLogger<ProductSyncService>.Instance);
+        _erp.Object, _products.Object, _categories.Object, _redis.Object, _logger.Object);
 
     [Fact]
     public async Task RunAsync_SyncsAllValidProducts()
@@ -41,6 +47,8 @@ public sealed class ProductSyncServiceTests
         Assert.Equal(1, result.CategoriesSynced);
         Assert.Equal(0, result.Skipped);
         Assert.Contains(upserted, p => p.Id == "el-01");
+
+        _redis.Verify(r => r.GetDatabase(), Times.Once);
     }
 
     [Fact]

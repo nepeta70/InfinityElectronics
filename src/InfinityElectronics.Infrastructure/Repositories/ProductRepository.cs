@@ -36,6 +36,7 @@ public sealed class ProductRepository(AppDbContext db)
         var totalCount = await q.CountAsync(ct);
 
         // --- Sorting ---
+        q = q.OrderBy(p => p.Title); // Default sort
         //q = query.SortBy switch
         //{
         //    ProductSortBy.PriceAsc => q.OrderBy(p => p.Price),

@@ -1,12 +1,7 @@
+using InfinityElectronics.ERP.Sync.Services;
 using Microsoft.Extensions.Options;
 
-namespace InfinityElectronics.ERP.Sync;
-
-public sealed class SyncWorkerOptions
-{
-    /// <summary>How often to pull from ERP. Default: 15 minutes.</summary>
-    public TimeSpan Interval { get; init; } = TimeSpan.FromMinutes(15);
-}
+namespace InfinityElectronics.ERP.Sync.Worker;
 
 /// <summary>
 /// Long-running background service that triggers <see cref="ProductSyncService"/>
