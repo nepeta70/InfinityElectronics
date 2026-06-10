@@ -1,0 +1,33 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /app
+
+COPY *.sln ./
+COPY src/InfinityElectronics.Domain/*.csproj                 InfinityElectronics.Domain/
+COPY src/InfinityElectronics.Infrastructure/*.csproj InfinityElectronics.Infrastructure/
+COPY src/InfinityElectronics.Api/*.csproj                       InfinityElectronics.Api/
+
+# Restore dependencies
+RUN dotnet restore InfinityElectronics.Api/*.csproj
+
+COPY . .
+
+# Publish optimized binaries directly to /app/out
+RUN dotnet publish src/InfinityElectronics.Api/InfinityElectronics.Api.csproj \
+    -c Release \
+    -o /app/publish \
+    /p:UseAppHost=false
+
+# ── Stage 2: Clean Runtime ───────────────────────────────────────────────────
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+
+# Use Microsoft's built-in non-root user (no RUN commands needed)
+USER app
+
+# Copy straight from the /app/publish directory in Stage 1
+COPY --from=build /app/publish .
+
+EXPOSE 5080
+ENV ASPNETCORE_URLS=http://+:5080
+
+ENTRYPOINT ["dotnet", "InfinityElectronics.Api.dll"]

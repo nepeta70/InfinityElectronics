@@ -1,0 +1,22 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /app
+
+COPY *.sln ./
+COPY src/InfinityElectronics.Domain/*.csproj                 InfinityElectronics.Domain/
+COPY src/InfinityElectronics.Infrastructure/*.csproj InfinityElectronics.Infrastructure/
+COPY src/InfinityElectronics.ERP.Sync/*.csproj             InfinityElectronics.ERP.Sync/
+
+RUN dotnet restore InfinityElectronics.ERP.Sync/*.csproj
+
+COPY . .
+
+RUN dotnet publish src/InfinityElectronics.ERP.Sync/*.csproj \
+    -c Release -o /app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+
+USER app
+
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "InfinityElectronics.ERP.Sync.dll"]

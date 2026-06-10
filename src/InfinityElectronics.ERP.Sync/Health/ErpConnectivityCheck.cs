@@ -1,7 +1,7 @@
-using InfinityElectronics.Domain.Ports;
+using InfinityElectronics.ERP.Sync.Ports;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace InfinityElectronics.Api.Infrastructure;
+namespace InfinityElectronics.ERP.Sync.Health;
 
 public sealed class ErpConnectivityCheck(IErpClient erp) : IHealthCheck
 {

@@ -141,7 +141,7 @@ The repository uses SQLite locally for fast onboarding. Production maps the same
 | Production service | Local equivalent |
 |--------------------|------------------|
 | Azure Container Apps (API) | `InfinityElectronics.Api` |
-| Azure Container Apps (Worker) | `InfinityElectronics.Integration` |
-| PostgreSQL | SQLite file `catalog.db` |
+| Azure Container Apps (Worker) | `InfinityElectronics.ERP.Sync` |
+| PostgreSQL | Docker Container |
 | Redis | Not required locally (optional future enhancement) |
 | Key Vault API key | `appsettings.Development.json` |

@@ -1,4 +1,4 @@
-namespace InfinityElectronics.Domain.Ports;
+namespace InfinityElectronics.ERP.Sync.Ports;
 
 public interface IErpClient
 {

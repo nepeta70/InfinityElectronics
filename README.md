@@ -9,16 +9,18 @@ src/
   InfinityElectronics.Domain/          Shared entities, DTOs, and abstractions
   InfinityElectronics.Infrastructure/  EF Core persistence, ERP client, sync logic
   InfinityElectronics.Api/               Product listing & detail REST API
-  InfinityElectronics.Integration/       Background ERP synchronization worker
+  InfinityElectronics.ERP.Sync/       Background ERP synchronization worker
 tests/
   InfinityElectronics.Api.Tests/
-  InfinityElectronics.Integration.Tests/
+  InfinityElectronics.ERP.Sync.Tests/
 docs/
   architecture.md                      High-level design and diagrams
   deployment.md                        CI/CD and Azure deployment approach
 deploy/
+  main.bicep						
+  docker-compose.yml				   For local testing with Docker	
   azure-pipelines.yml                  Sample pipeline
-  Dockerfile.api / Dockerfile.integration
+  Dockerfile.api / Dockerfile.erp
 ```
 
 ## Prerequisites
@@ -37,7 +39,7 @@ dotnet test
 dotnet run --project src/InfinityElectronics.Api
 
 # Run the ERP sync worker (periodic background import)
-dotnet run --project src/InfinityElectronics.Integration
+dotnet run --project src/InfinityElectronics.ERP.Sync
 ```
 
 API documentation (development): [http://localhost:5080/scalar/v1](http://localhost:5080/scalar/v1)
@@ -93,7 +95,7 @@ Synchronization uses an **upsert-by-ID** strategy:
 | Requirement | Deliverable |
 |-------------|-------------|
 | Architecture design | `docs/architecture.md` with Mermaid diagrams |
-| ERP data integration | `InfinityElectronics.Integration` + `ProductSyncService` |
+| ERP data integration | `InfinityElectronics.ERP.Sync` + `ProductSyncService` |
 | Product APIs | `InfinityElectronics.Api` minimal API endpoints |
 | Deployment strategy | `docs/deployment.md`, `deploy/azure-pipelines.yml`, Dockerfiles |
 | API documentation | OpenAPI + Scalar UI (development) |

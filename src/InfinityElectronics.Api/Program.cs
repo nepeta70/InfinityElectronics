@@ -1,15 +1,14 @@
+using FluentValidation;
 using InfinityElectronics.Api.DependencyInjection;
 using InfinityElectronics.Api.Endpoints;
 using InfinityElectronics.Api.Middleware;
+using InfinityElectronics.Api.Services;
 using InfinityElectronics.Api.Validators;
-using InfinityElectronics.ERP.Sync.DependencyInjection;
 using InfinityElectronics.Infrastructure.DependencyInjection;
 using Scalar.AspNetCore;
-using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ── OpenAPI (Scalar replaces Swashbuckle in .NET 10) ─────────────────────────
 builder.Services.AddOpenApi();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -17,22 +16,20 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddSecurity(builder.Configuration);
 
 builder.Services.AddValidatorsFromAssemblyContaining<GetProductsRequestValidator>();
+builder.Services.AddScoped<IProductQueryService, ProductQueryService>();
 
-// ── Output caching ───────────────────────────────────────────────────────────
+builder.Services.AddHealthChecks();
+
+// For endpoint response caching → Redis-backed Output Cache
 builder.Services.AddOutputCache();
-
-// ── Redis distributed cache ──────────────────────────────────────────────────
-builder.Services.AddStackExchangeRedisCache(o =>
+builder.Services.AddStackExchangeRedisOutputCache(o =>
     o.Configuration = builder.Configuration.GetConnectionString("Redis"));
 
-// ── Repositories (swap for EF Core in production) ───────────────────────────
-builder.Services.AddInfrastructureLayer();
+builder.Services.AddInfrastructureLayer(builder.Configuration);
 
-// ── ERP sync ─────────────────────────────────────────────────────────────────
-builder.Services.AddErpServices();
-
-// ─────────────────────────────────────────────────────────────────────────────
 var app = builder.Build();
+
+await app.Services.EnsureDatabaseCreatedAsync();
 
 app.MapOpenApi();
 app.MapScalarApiReference(options =>

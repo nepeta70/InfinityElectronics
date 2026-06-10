@@ -1,4 +1,15 @@
 <Solution>
+  <Folder Name="/deploy/">
+    <File Path="deploy/docker-compose.yml" />
+    <File Path="deploy/Dockerfile.api" />
+    <File Path="deploy/Dockerfile.erp" />
+    <File Path="deploy/main.bicep" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/architecture.md" />
+    <File Path="docs/deployment.md" />
+    <File Path="README.md" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/InfinityElectronics.Api/InfinityElectronics.Api.csproj" />
     <Project Path="src/InfinityElectronics.Domain/InfinityElectronics.Domain.csproj" />
@@ -7,5 +18,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/InfinityElectronics.Api.Tests/InfinityElectronics.Api.Tests.csproj" />
+    <Project Path="tests/InfinityElectronics.ERP.Sync.Tests/InfinityElectronics.ERP.Sync.Tests.csproj" Id="bba003ea-8efc-4ba0-bd02-cd318173aa3b" />
   </Folder>
 </Solution>
