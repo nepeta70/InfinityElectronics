@@ -17,9 +17,13 @@ public sealed class ProductSyncServiceTests
     private readonly Mock<ICategoryWriteRepository> _categories = new();
     private readonly Mock<IConnectionMultiplexer> _redis = new();
     private readonly Mock<ILogger<ProductSyncService>> _logger = new();
+    private readonly Mock<IDatabase> _cache = new();
 
-    private ProductSyncService CreateSut() => new(
-        _erp.Object, _products.Object, _categories.Object, _redis.Object, _logger.Object);
+    private ProductSyncService CreateSut()
+    {
+        _redis.Setup(r => r.GetDatabase(It.IsAny<int>(), It.IsAny<object>())).Returns(_cache.Object);
+        return new(_erp.Object, _products.Object, _categories.Object, _redis.Object, _logger.Object);
+    }
 
     [Fact]
     public async Task RunAsync_SyncsAllValidProducts()
