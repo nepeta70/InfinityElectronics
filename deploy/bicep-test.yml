@@ -1,0 +1,55 @@
+name: "Bicep Infrastructure Verification"
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main ]
+
+# Required permissions for OIDC login and appending notes to PRs
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+
+jobs:
+  test-infra:
+    name: "Validate and Dry-Run Bicep"
+    runs-on: ubuntu-latest
+    
+    env:
+      RESOURCE_GROUP: "infinity-staging-rg"
+      TEMPLATE_FILE: "main.bicep" # Update path if nested under infra/
+
+    steps:
+      - name: "Checkout Code"
+        uses: actions/checkout@v4
+
+      # ── PHASE 1: LINT & COMPILE ──
+      - name: "Run Bicep Linter"
+        run: |
+          az bicep build --file ${{ env.TEMPLATE_FILE }}
+
+      # ── CONNECT TO AZURE VIA OIDC ──
+      - name: "Azure Login"
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # ── PHASE 2: CLOUD PRE-FLIGHT VALIDATION ──
+      - name: "Azure Deployment Pre-Flight Validation"
+        run: |
+          az deployment group validate \
+            --resource-group ${{ env.RESOURCE_GROUP }} \
+            --template-file ${{ env.TEMPLATE_FILE }} \
+            --parameters environment=staging apiImageTag=latest
+
+      # ── PHASE 3: WHAT-IF DRY RUN ──
+      - name: "Bicep What-If Preview"
+        run: |
+          az deployment group what-if \
+            --resource-group ${{ env.RESOURCE_GROUP }} \
+            --template-file ${{ env.TEMPLATE_FILE }} \
+            --parameters environment=staging apiImageTag=latest
