@@ -1,0 +1,52 @@
+services:
+  api:
+    image: infinity-catalog-api:local
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    ports:
+      - "5080:5080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__Postgres=Host=postgres;Database=infinityelectronics;Username=app;Password=secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:5080/health"] 
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  sync:
+    image: infinity-catalog-sync:local
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.erp
+    depends_on:
+      api:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__Postgres=Host=postgres;Database=infinityelectronics;Username=app;Password=secret
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: infinity-postgres
+    environment:
+      - POSTGRES_DB=infinityelectronics
+      - POSTGRES_USER=app
+      - POSTGRES_PASSWORD=secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - catalog_db_volume:/var/lib/postgresql/18/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d infinityelectronics"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+volumes:
+  catalog_db_volume:  

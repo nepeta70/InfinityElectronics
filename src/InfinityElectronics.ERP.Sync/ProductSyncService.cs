@@ -1,5 +1,6 @@
 using InfinityElectronics.Domain.Models;
 using InfinityElectronics.Domain.Ports;
+using InfinityElectronics.Infrastructure.Data;
 using Microsoft.Extensions.Logging;
 
 namespace InfinityElectronics.ERP.Sync;
@@ -38,8 +39,10 @@ public sealed class ProductSyncService(
 
         await categoryWriteRepo.UpsertAsync(categoryModels, ct);
 
-        var validCategoryIds = categoryModels
-            .Select(c => c.Id)
+        var categoryById = categoryModels
+            .ToDictionary(c => c.Id, StringComparer.OrdinalIgnoreCase);
+
+        var validCategoryIds = categoryById.Keys
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         // ── 2. Products ──────────────────────────────────────────────────────
@@ -58,8 +61,10 @@ public sealed class ProductSyncService(
                 continue;
             }
 
+            var categoryId = p.Category;
             if (!validCategoryIds.Contains(p.Category))
             {
+                categoryId = Categories.UncategorizedCategoryId;
                 logger.LogWarning("Product {Id} references unknown category '{Cat}' — importing without category link", p.Id, p.Category);
                 result = result with { Warnings = result.Warnings + 1 };
             }
@@ -70,7 +75,7 @@ public sealed class ProductSyncService(
                 Title = p.Title,
                 Price = p.Price,
                 Description = p.Description,
-                CategoryId = p.Category,
+                CategoryId = categoryId,
                 Image = p.Image,
                 LastSyncedAt = syncedAt,
                 UpdatedAt = syncedAt,

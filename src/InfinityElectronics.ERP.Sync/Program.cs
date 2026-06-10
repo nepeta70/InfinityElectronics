@@ -6,7 +6,7 @@ using InfinityElectronics.Infrastructure.DependencyInjection;
 var builder = Host.CreateApplicationBuilder(args);
 
 builder.Services.AddHostedService<SyncWorker>();
-builder.Services.AddInfrastructureLayer();
+builder.Services.AddInfrastructureLayer(builder.Configuration);
 builder.Services.AddErpServices();
 
 var host = builder.Build();

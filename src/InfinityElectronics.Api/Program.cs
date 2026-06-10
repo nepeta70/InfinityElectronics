@@ -9,7 +9,6 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ── OpenAPI (Scalar replaces Swashbuckle in .NET 10) ─────────────────────────
 builder.Services.AddOpenApi();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -17,20 +16,19 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddSecurity(builder.Configuration);
 
 builder.Services.AddValidatorsFromAssemblyContaining<GetProductsRequestValidator>();
-builder.Services.AddSingleton<IProductQueryService, ProductQueryService>();
+builder.Services.AddScoped<IProductQueryService, ProductQueryService>();
 
-// ── Output caching ───────────────────────────────────────────────────────────
+builder.Services.AddHealthChecks();
+
 builder.Services.AddOutputCache();
-
-// ── Redis distributed cache ──────────────────────────────────────────────────
 builder.Services.AddStackExchangeRedisCache(o =>
     o.Configuration = builder.Configuration.GetConnectionString("Redis"));
 
-// ── Repositories (swap for EF Core in production) ───────────────────────────
-builder.Services.AddInfrastructureLayer();
+builder.Services.AddInfrastructureLayer(builder.Configuration);
 
-// ─────────────────────────────────────────────────────────────────────────────
 var app = builder.Build();
+
+await app.Services.EnsureDatabaseCreatedAsync();
 
 app.MapOpenApi();
 app.MapScalarApiReference(options =>
@@ -47,7 +45,7 @@ app.UseAuthorization();
 app.UseMiddleware<ApiKeyAuthenticationMiddleware>();
 
 app.MapProductEndpoints();
-//app.MapHealthChecks("/health");
+app.MapHealthChecks("/health");
 
 app.Run();
 
