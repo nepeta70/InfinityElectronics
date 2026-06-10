@@ -1,11 +1,11 @@
+using FluentValidation;
 using InfinityElectronics.Api.DependencyInjection;
 using InfinityElectronics.Api.Endpoints;
 using InfinityElectronics.Api.Middleware;
+using InfinityElectronics.Api.Services;
 using InfinityElectronics.Api.Validators;
-using InfinityElectronics.ERP.Sync.DependencyInjection;
 using InfinityElectronics.Infrastructure.DependencyInjection;
 using Scalar.AspNetCore;
-using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +17,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddSecurity(builder.Configuration);
 
 builder.Services.AddValidatorsFromAssemblyContaining<GetProductsRequestValidator>();
+builder.Services.AddSingleton<IProductQueryService, ProductQueryService>();
 
 // ── Output caching ───────────────────────────────────────────────────────────
 builder.Services.AddOutputCache();
@@ -27,9 +28,6 @@ builder.Services.AddStackExchangeRedisCache(o =>
 
 // ── Repositories (swap for EF Core in production) ───────────────────────────
 builder.Services.AddInfrastructureLayer();
-
-// ── ERP sync ─────────────────────────────────────────────────────────────────
-builder.Services.AddErpServices();
 
 // ─────────────────────────────────────────────────────────────────────────────
 var app = builder.Build();
@@ -49,7 +47,7 @@ app.UseAuthorization();
 app.UseMiddleware<ApiKeyAuthenticationMiddleware>();
 
 app.MapProductEndpoints();
-app.MapHealthChecks("/health");
+//app.MapHealthChecks("/health");
 
 app.Run();
 

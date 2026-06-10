@@ -7,5 +7,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/InfinityElectronics.Api.Tests/InfinityElectronics.Api.Tests.csproj" />
+    <Project Path="tests/InfinityElectronics.ERP.Sync.Tests/InfinityElectronics.ERP.Sync.Tests.csproj" Id="bba003ea-8efc-4ba0-bd02-cd318173aa3b" />
   </Folder>
 </Solution>

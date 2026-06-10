@@ -1,11 +1,9 @@
 using InfinityElectronics.Domain.Models;
 using InfinityElectronics.Domain.Ports;
-using InfinityElectronics.ERP.Sync;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Xunit;
 
-namespace InfinityElectronics.Api.Tests;
+namespace InfinityElectronics.ERP.Sync.Tests;
 
 public sealed class ProductSyncServiceTests
 {

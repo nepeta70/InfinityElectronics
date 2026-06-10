@@ -1,6 +1,5 @@
 ﻿using InfinityElectronics.Api.Infrastructure;
 using InfinityElectronics.Domain.Ports;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace InfinityElectronics.ERP.Sync.DependencyInjection;
 
