@@ -8,6 +8,7 @@
   <Folder Name="/docs/">
     <File Path="docs/architecture.md" />
     <File Path="docs/deployment.md" />
+    <File Path="docs/InfinityElectronics-Solution.docx.pdf" />
     <File Path="README.md" />
   </Folder>
   <Folder Name="/src/">
