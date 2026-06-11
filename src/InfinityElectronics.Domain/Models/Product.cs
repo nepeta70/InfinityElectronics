@@ -17,4 +17,7 @@ public sealed record ProductDto(
     string Id,
     string Title,
     decimal Price,
-    string CategoryId);
+    string Description,
+    string? Image,
+    string CategoryId,
+    DateTime LastSyncedAt);

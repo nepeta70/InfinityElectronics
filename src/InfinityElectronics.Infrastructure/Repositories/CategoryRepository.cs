@@ -8,6 +8,18 @@ namespace InfinityElectronics.Infrastructure.Repositories;
 public sealed class CategoryRepository(AppDbContext db)
     : ICategoryReadRepository, ICategoryWriteRepository
 {
+    // Single INSERT … ON CONFLICT DO UPDATE statement.
+    // ERP is the source of truth — every field is overwritten unconditionally.
+    // No read, no change tracking, no N+1.
+    const string INSERT_QUERY = @"
+            INSERT INTO categories (id, name, description, last_synced_at)
+            VALUES ({0}, {1}, {2}, {3})
+            ON CONFLICT (id) DO UPDATE
+                SET name           = EXCLUDED.name,
+                    description    = EXCLUDED.description,
+                    last_synced_at = EXCLUDED.last_synced_at
+            ";
+
     public async Task<IReadOnlyList<CategoryDto>> GetAllAsync(CancellationToken ct = default)
         => await db.Categories
             .AsNoTracking()
@@ -20,25 +32,7 @@ public sealed class CategoryRepository(AppDbContext db)
         var incoming = categories.ToList();
         if (incoming.Count == 0) return;
 
-        var ids = incoming.Select(c => c.Id).ToHashSet();
-
-        var existing = await db.Categories
-            .Where(c => ids.Contains(c.Id))
-            .ToDictionaryAsync(c => c.Id, ct);
-
-        foreach (var category in incoming)
-        {
-            if (existing.TryGetValue(category.Id, out var tracked))
-            {
-                // Entity has init-only properties, so we replace via entry.
-                db.Entry(tracked).CurrentValues.SetValues(category);
-            }
-            else
-            {
-                db.Categories.Add(category);
-            }
-        }
-
-        await db.SaveChangesAsync(ct);
+        foreach (var c in incoming)
+            await db.Database.ExecuteSqlRawAsync(INSERT_QUERY, [c.Id, c.Name, c.Description, c.LastSyncedAt], ct);
     }
 }
