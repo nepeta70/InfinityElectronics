@@ -17,13 +17,18 @@ builder.Services.AddSecurity(builder.Configuration);
 
 builder.Services.AddValidatorsFromAssemblyContaining<GetProductsRequestValidator>();
 builder.Services.AddScoped<IProductQueryService, ProductQueryService>();
+builder.Services.AddScoped<CachedCategoryService>();
 
 builder.Services.AddHealthChecks();
 
 // For endpoint response caching → Redis-backed Output Cache
 builder.Services.AddOutputCache();
+
+var redisConnectionString = builder.Configuration.GetConnectionString("Redis");
 builder.Services.AddStackExchangeRedisOutputCache(o =>
-    o.Configuration = builder.Configuration.GetConnectionString("Redis"));
+    o.Configuration = redisConnectionString);
+builder.Services.AddStackExchangeRedisCache(o =>
+    o.Configuration = redisConnectionString);
 
 builder.Services.AddInfrastructureLayer(builder.Configuration);
 

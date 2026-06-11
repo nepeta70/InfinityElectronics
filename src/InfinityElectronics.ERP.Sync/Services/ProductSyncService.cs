@@ -3,7 +3,6 @@ using InfinityElectronics.Domain.Ports;
 using InfinityElectronics.ERP.Sync.Ports;
 using InfinityElectronics.Infrastructure.CacheKeys;
 using InfinityElectronics.Infrastructure.Data;
-using Microsoft.AspNetCore.OutputCaching;
 using StackExchange.Redis;
 
 namespace InfinityElectronics.ERP.Sync.Services;
@@ -56,6 +55,8 @@ public sealed class ProductSyncService
             .ToList();
 
         await _categoryWriteRepo.UpsertAsync(categoryModels, ct);
+
+        await _cache.KeyDeleteAsync(CacheKeys.CategoryAll);
 
         var categoryById = categoryModels
             .ToDictionary(c => c.Id, StringComparer.OrdinalIgnoreCase);

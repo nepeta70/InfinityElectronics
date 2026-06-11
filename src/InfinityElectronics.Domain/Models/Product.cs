@@ -12,3 +12,9 @@ public sealed class Product
     public DateTime LastSyncedAt { get; init; }
     public DateTime UpdatedAt { get; init; }
 }
+
+public sealed record ProductDto(
+    string Id,
+    string Title,
+    decimal Price,
+    string CategoryId);

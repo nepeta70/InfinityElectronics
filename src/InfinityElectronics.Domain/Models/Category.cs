@@ -7,3 +7,5 @@ public sealed class Category
     public required string Description { get; init; }
     public DateTime LastSyncedAt { get; init; }
 }
+
+public sealed record CategoryDto(string Id, string Name);

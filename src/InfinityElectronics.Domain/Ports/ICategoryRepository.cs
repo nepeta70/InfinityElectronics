@@ -4,7 +4,7 @@ namespace InfinityElectronics.Domain.Ports;
 
 public interface ICategoryReadRepository
 {
-    Task<IReadOnlyList<Category>> GetAllAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<CategoryDto>> GetAllAsync(CancellationToken ct = default);
 }
 
 

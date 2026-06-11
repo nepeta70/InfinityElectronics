@@ -25,12 +25,9 @@ public sealed class ProductRepository(AppDbContext db)
             q = q.Where(p => p.Price <= query.MaxPrice.Value);
 
         if (!string.IsNullOrWhiteSpace(query.Search))
-        {
-            var term = query.Search.ToLower();
             q = q.Where(p =>
-                p.Title.ToLower().Contains(term) ||
-                p.Description.ToLower().Contains(term));
-        }
+                EF.Functions.ILike(p.Title, $"%{query.Search}%") ||
+                EF.Functions.ILike(p.Description, $"%{query.Search}%"));
 
         // --- Total count before pagination ---
         var totalCount = await q.CountAsync(ct);

@@ -1,3 +1,5 @@
+using InfinityElectronics.Domain.Models;
+
 namespace InfinityElectronics.Api.Models;
 
 public sealed record ProductDetailResponse(
@@ -15,8 +17,6 @@ public sealed record ProductSummary(
     decimal Price,
     string? Image,
     string? CategoryName);
-
-public sealed record CategoryDto(string Id, string Name);
 
 public sealed record ProblemResponse(string Error);
 

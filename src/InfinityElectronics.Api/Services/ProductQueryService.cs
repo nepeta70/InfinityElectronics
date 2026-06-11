@@ -1,9 +1,10 @@
 using InfinityElectronics.Api.Models;
+using InfinityElectronics.Domain.Models;
 using InfinityElectronics.Domain.Ports;
 
 namespace InfinityElectronics.Api.Services;
 
-public sealed class ProductQueryService(IProductReadRepository productRepository) : IProductQueryService
+public sealed class ProductQueryService(IProductReadRepository productRepository, CachedCategoryService categoryService) : IProductQueryService
 {
     public async Task<ProductDetailResponse?> GetProductDetailAsync(
         string id,
@@ -15,9 +16,8 @@ public sealed class ProductQueryService(IProductReadRepository productRepository
             return null;
         }
 
-        var category = product.Category is { } cat
-            ? new CategoryDto(cat.Id, cat.Name)
-            : null;
+        var categories = await categoryService.GetLookupAsync(cancellationToken);
+        categories.TryGetValue(product.CategoryId, out var category);
 
         return new ProductDetailResponse(
             product.Id,
@@ -43,11 +43,14 @@ public sealed class ProductQueryService(IProductReadRepository productRepository
         );
 
         var (items, totalCount) = await productRepository.GetProductsAsync(query, cancellationToken);
+
+        var categories = await categoryService.GetLookupAsync(cancellationToken);
+
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
         var totalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)pageSize);
 
         var summaries = items
-            .Select(p => new ProductSummary(p.Id, p.Title, p.Price, p.Image, p.Category?.Name))
+            .Select(p => new ProductSummary(p.Id, p.Title, p.Price, p.Image, categories.GetValueOrDefault(p.CategoryId)?.Name))
             .ToList();
 
         return new PagedResult<ProductSummary>(

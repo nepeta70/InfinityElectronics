@@ -8,13 +8,12 @@ namespace InfinityElectronics.Infrastructure.Repositories;
 public sealed class CategoryRepository(AppDbContext db)
     : ICategoryReadRepository, ICategoryWriteRepository
 {
-    public async Task<IReadOnlyList<Category>> GetAllAsync(CancellationToken ct = default)
-    {
-        return await db.Categories
+    public async Task<IReadOnlyList<CategoryDto>> GetAllAsync(CancellationToken ct = default)
+        => await db.Categories
             .AsNoTracking()
             .OrderBy(c => c.Name)
+            .Select(c => new CategoryDto(c.Id, c.Name))
             .ToListAsync(ct);
-    }
 
     public async Task UpsertAsync(IEnumerable<Category> categories, CancellationToken ct = default)
     {
