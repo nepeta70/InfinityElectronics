@@ -28,13 +28,9 @@ jobs:
       - name: Build
         run: dotnet build --no-restore --configuration Release
 
-      - name: Run unit tests
+      - name: Run Tests
         run: >
-          dotnet test
-          --no-build --configuration Release
-          --logger trx
-          --results-directory TestResults
-          --collect:"XPlat Code Coverage"
+          dotnet test --no-build --configuration Release --verbosity normal
 
       - name: Upload test results
         if: always()
