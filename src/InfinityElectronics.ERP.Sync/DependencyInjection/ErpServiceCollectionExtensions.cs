@@ -56,6 +56,8 @@ public static class ErpServiceCollectionExtensions
             .AddCheck<ErpConnectivityCheck>("erp");
 
         var redisConnectionString = configuration.GetConnectionString("Redis");
+        ArgumentNullException.ThrowIfNull(redisConnectionString);
+
         services.AddStackExchangeRedisCache(o =>
             o.Configuration = redisConnectionString);
         services.AddStackExchangeRedisOutputCache(o =>
