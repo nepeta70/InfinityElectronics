@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/deploy/">
+    <File Path=".github/workflows/ci-cd.yml" />
     <File Path="deploy/docker-compose.yml" />
     <File Path="deploy/Dockerfile.api" />
     <File Path="deploy/Dockerfile.erp" />

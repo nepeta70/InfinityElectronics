@@ -5,6 +5,7 @@ COPY *.sln ./
 COPY src/InfinityElectronics.Domain/*.csproj                 InfinityElectronics.Domain/
 COPY src/InfinityElectronics.Infrastructure/*.csproj InfinityElectronics.Infrastructure/
 COPY src/InfinityElectronics.ERP.Sync/*.csproj             InfinityElectronics.ERP.Sync/
+COPY Directory.Packages.props ./
 
 RUN dotnet restore InfinityElectronics.ERP.Sync/*.csproj
 
