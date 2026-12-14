@@ -5,6 +5,7 @@ COPY *.sln ./
 COPY src/InfinityElectronics.Domain/*.csproj                 InfinityElectronics.Domain/
 COPY src/InfinityElectronics.Infrastructure/*.csproj InfinityElectronics.Infrastructure/
 COPY src/InfinityElectronics.Api/*.csproj                       InfinityElectronics.Api/
+COPY Directory.Packages.props ./
 
 # Restore dependencies
 RUN dotnet restore InfinityElectronics.Api/*.csproj
