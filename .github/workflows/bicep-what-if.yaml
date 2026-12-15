@@ -46,7 +46,7 @@ jobs:
               apiImageTag=latest \
               workerImageTag=latest \
               erpProductsUrl="$ERP_PRODUCTS_URL" \
-              erpCategoriesUrl="$ERP_CATEGORIES_URL"
+              erpCategoriesUrl="$ERP_CATEGORIES_URL" \
               postgresAdministratorLogin="$POSTGRES_ADMIN_LOGIN" \
               postgresAdministratorPassword="$POSTGRES_ADMIN_PASSWORD" \
               postgresConnectionString="$POSTGRES_CONNECTION_STRING" \
