@@ -53,5 +53,5 @@ jobs:
               postgresAdministratorPassword="$POSTGRES_ADMIN_PASSWORD" \
               postgresConnectionString="$POSTGRES_CONNECTION_STRING" \
               redisConnectionString="$REDIS_CONNECTION_STRING" \
-              redisPassword="$REDIS_PASSWORD" \              
+              redisPassword="$REDIS_PASSWORD" \            
               microsoftProviderAuthenticationSecret="$MICROSOFT_PROVIDER_AUTHENTICATION_SECRET"
