@@ -1,8 +1,3 @@
-@description('Environment name (prod, staging)')
-param environment string = 'prod'
-
-@description('Azure region')
-param location string = resourceGroup().location
 
 @description('API container image tag to deploy')
 param apiImageTag string
@@ -10,112 +5,304 @@ param apiImageTag string
 @description('ERP Sync worker container image tag to deploy')
 param workerImageTag string = apiImageTag
 
-var prefix = 'infinity-${environment}'
-var registryBase = 'ghcr.io/your-org/infinity-electronics'
+@description('Azure region')
+param location string = resourceGroup().location
 
-var postgresConnectionString = 'Host=${postgres.properties.fullyQualifiedDomainName};Database=infinityelectronics;Username=infinityadmin;Password=ReplaceWithKeyVaultRef!;SSL Mode=Require'
-var redisConnectionString = '${redis.properties.hostName}:6380,ssl=true,password=${redis.listKeys().primaryKey}'
+@secure()
+@description('PostgreSQL administrator login')
+param postgresAdministratorLogin string
 
-// ── Log Analytics ────────────────────────────────────────────────────────────
-resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2022-10-01' = {
-  name: '${prefix}-logs'
-  location: location
-  properties: {
-    sku: { name: 'PerGB2018' }
-    retentionInDays: 30
-  }
+@secure()
+@description('PostgreSQL administrator password')
+param postgresAdministratorPassword string
+
+@secure()
+@description('PostgreSQL connection string, shared by API and Sync')
+param postgresConnectionString string
+
+@secure()
+@description('Redis connection string, shared by API and Sync')
+param redisConnectionString string
+
+@secure()
+@description('Redis server password')
+param redisPassword string
+
+@secure()
+@description('Microsoft provider authentication secret')
+param microsoftProviderAuthenticationSecret string
+
+var registryBase = 'ghcr.io/nepeta70/infinity-electronics'
+
+// Existing Container Apps Environment
+
+resource containerEnv 'Microsoft.App/managedEnvironments@2023-05-01' existing = {
+  name: 'infinity'
 }
 
-// ── Container Apps Environment ───────────────────────────────────────────────
-resource containerEnv 'Microsoft.App/managedEnvironments@2023-05-01' = {
-  name: '${prefix}-env'
+// PostgreSQL Flexible Server
+
+resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2025-08-01' = {
+  name: 'infinity-postgres'
   location: location
+  sku: {
+    name: 'Standard_B1ms'
+    tier: 'Burstable'
+  }
   properties: {
-    appLogsConfiguration: {
-      destination: 'log-analytics'
-      logAnalyticsConfiguration: {
-        customerId: logAnalytics.properties.customerId
-        sharedKey: logAnalytics.listKeys().primarySharedKey
-      }
+    administratorLogin: postgresAdministratorLogin
+    administratorLoginPassword: postgresAdministratorPassword
+    version: '18'
+    backup: {
+      backupRetentionDays: 7
+      geoRedundantBackup: 'Disabled'
+    }
+    highAvailability: {
+      mode: 'Disabled'
+    }
+    network: {
+      publicNetworkAccess: 'Enabled'
+    }
+    storage: {
+      storageSizeGB: 32
+      type: 'Premium_LRS'
+      tier: 'P4'
+      iops: 120
+      autoGrow: 'Disabled'
     }
   }
 }
 
-// ── Azure Cache for Redis ────────────────────────────────────────────────────
-resource redis 'Microsoft.Cache/redis@2023-08-01' = {
-  name: '${prefix}-redis'
-  location: location
-  properties: {
-    sku: { name: 'Standard', family: 'C', capacity: 1 }
-    enableNonSslPort: false
-    minimumTlsVersion: '1.2'
-  }
-}
+// Redis Container App
 
-// ── PostgreSQL Flexible Server ───────────────────────────────────────────────
-resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2023-06-01-preview' = {
-  name: '${prefix}-postgres'
-  location: location
-  sku: { name: 'Standard_D2s_v3', tier: 'GeneralPurpose' }
-  properties: {
-    version: '16'
-    administratorLogin: 'infinityadmin'
-    administratorLoginPassword: 'ReplaceWithKeyVaultRef!'
-    highAvailability: { mode: environment == 'prod' ? 'ZoneRedundant' : 'Disabled' }
-    backup: { backupRetentionDays: 7, geoRedundantBackup: 'Enabled' }
-  }
-}
-
-// ── API Container App ────────────────────────────────────────────────────────
-resource api 'Microsoft.App/containerApps@2023-05-01' = {
-  name: '${prefix}-api'
+resource redis 'Microsoft.App/containerApps@2023-05-01' = {
+  name: 'redis'
   location: location
   properties: {
     managedEnvironmentId: containerEnv.id
     configuration: {
-      activeRevisionsMode: 'Multiple'
+      activeRevisionsMode: 'Single'
+      maxInactiveRevisions: 100
+      secrets: [
+        {
+          name: 'redis-pwd'
+          value: redisPassword
+        }
+      ]
       ingress: {
-        external: true
-        targetPort: 8080
-        transport: 'http'
+        external: false
+        targetPort: 6379
+        exposedPort: 6379
+        transport: 'tcp'
+        stickySessions: {
+          affinity: 'none'
+        }
+        traffic: [
+          {
+            latestRevision: true
+            weight: 100
+          }
+        ]
       }
     }
     template: {
-      revisionSuffix: 'rev-${uniqueString(apiImageTag)}'
+      containers: [
+        {
+          name: 'redis'
+          image: 'docker.io/library/redis:alpine'
+          command: [
+            'sh'
+            '-c'
+          ]
+          args: [
+            'exec redis-server --requirepass "$REDIS_PASSWORD" --loglevel warning'
+          ]
+          resources: {
+            cpu: json('0.25')
+            memory: '0.5Gi'
+          }
+          env: [
+            {
+              name: 'REDIS_PASSWORD'
+              secretRef: 'redis-pwd'
+            }
+          ]
+          probes: [
+            {
+              type: 'Liveness'
+              tcpSocket: {
+                port: 6379
+              }
+              failureThreshold: 3
+              initialDelaySeconds: 0
+              periodSeconds: 10
+              successThreshold: 1
+              timeoutSeconds: 5
+            }
+            {
+              type: 'Readiness'
+              tcpSocket: {
+                port: 6379
+              }
+              failureThreshold: 48
+              initialDelaySeconds: 0
+              periodSeconds: 5
+              successThreshold: 1
+              timeoutSeconds: 5
+            }
+            {
+              type: 'Startup'
+              tcpSocket: {
+                port: 6379
+              }
+              failureThreshold: 240
+              initialDelaySeconds: 1
+              periodSeconds: 1
+              successThreshold: 1
+              timeoutSeconds: 3
+            }
+          ]
+        }
+      ]
       scale: {
-        minReplicas: environment == 'prod' ? 2 : 1
-        maxReplicas: 20
+        minReplicas: 0
+        maxReplicas: 1
         rules: [
           {
-            name: 'http-scaling'
-            http: { metadata: { concurrentRequests: '50' } }
+            name: 'tcp-scaler'
+            tcp: {
+              metadata: {
+                concurrentConnections: '10'
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+
+// API Container App
+
+resource api 'Microsoft.App/containerApps@2023-05-01' = {
+  name: 'infinity-api'
+  location: location
+  properties: {
+    managedEnvironmentId: containerEnv.id
+    configuration: {
+      activeRevisionsMode: 'Single'
+      maxInactiveRevisions: 100
+      secrets: [
+        {
+          name: 'connectionstring-postgres'
+          value: postgresConnectionString
+        }
+        {
+          name: 'connectionstring-redis'
+          value: redisConnectionString
+        }
+        {
+          name: 'microsoft-provider-authentication-secret'
+          value: microsoftProviderAuthenticationSecret
+        }
+      ]
+      ingress: {
+        external: true
+        targetPort: 5080
+        transport: 'auto'
+        stickySessions: {
+          affinity: 'none'
+        }
+        traffic: [
+          {
+            latestRevision: true
+            weight: 100
+          }
+        ]
+      }
+    }
+    template: {
+      scale: {
+        minReplicas: 0
+        maxReplicas: 2
+        rules: [
+          {
+            name: 'http-scaler'
+            http: {
+              metadata: {
+                concurrentRequests: '10'
+              }
+            }
           }
         ]
       }
       containers: [
         {
-          name: 'api'
+          name: 'infinity-api'
           image: '${registryBase}/api:${apiImageTag}'
-          resources: { cpu: json('0.5'), memory: '1Gi' }
+          resources: {
+            cpu: json('0.5')
+            memory: '1Gi'
+          }
           env: [
-            { name: 'ASPNETCORE_ENVIRONMENT',        value: environment }
-            { name: 'ConnectionStrings__Postgres',    value: postgresConnectionString }
-            { name: 'ConnectionStrings__Redis',       value: redisConnectionString }
-            { name: 'Erp__ProductsUrl',    value: 'https://ncrecruitmentpubweu.blob.core.windows.net/cases/ecom/products-sample-v1.json' }
-            { name: 'Erp__CategoriesUrl',  value: 'https://ncrecruitmentpubweu.blob.core.windows.net/cases/ecom/categories-sample-v1.json' }
+            {
+              name: 'ASPNETCORE_ENVIRONMENT'
+              value: 'Production'
+            }
+            {
+              name: 'ConnectionStrings__Postgres'
+              secretRef: 'connectionstring-postgres'
+            }
+            {
+              name: 'ConnectionStrings__Redis'
+              secretRef: 'connectionstring-redis'
+            }
+            {
+              name: 'Logging__LogLevel__Default'
+              value: 'Warning'
+            }
+            {
+              name: 'Logging__LogLevel__Microsoft.AspNetCore'
+              value: 'Warning'
+            }
+            {
+              name: 'ApiSecurity__ApiKey'
+              value: ''
+            }
           ]
           probes: [
             {
               type: 'Liveness'
-              httpGet: { path: '/health', port: 8080 }
-              initialDelaySeconds: 10
-              periodSeconds: 30
+              tcpSocket: {
+                port: 5080
+              }
+              failureThreshold: 3
+              initialDelaySeconds: 0
+              periodSeconds: 10
+              successThreshold: 1
+              timeoutSeconds: 5
             }
             {
               type: 'Readiness'
-              httpGet: { path: '/health', port: 8080 }
-              initialDelaySeconds: 5
-              periodSeconds: 10
+              tcpSocket: {
+                port: 5080
+              }
+              failureThreshold: 48
+              initialDelaySeconds: 0
+              periodSeconds: 5
+              successThreshold: 1
+              timeoutSeconds: 5
+            }
+            {
+              type: 'Startup'
+              tcpSocket: {
+                port: 5080
+              }
+              failureThreshold: 240
+              initialDelaySeconds: 1
+              periodSeconds: 1
+              successThreshold: 1
+              timeoutSeconds: 3
             }
           ]
         }
@@ -124,45 +311,68 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = {
   }
 }
 
-// ── ERP Sync Worker Container App ────────────────────────────────────────────
-// No ingress — this is a background worker, not HTTP-facing.
-// Single replica: the sync is write-heavy (upsert); running multiple replicas
-// would cause concurrent writes to the same rows without coordination.
+// ERP Sync Worker Container App
+
 resource syncWorker 'Microsoft.App/containerApps@2023-05-01' = {
-  name: '${prefix}-sync'
+  name: 'infinity-sync'
   location: location
   properties: {
     managedEnvironmentId: containerEnv.id
     configuration: {
-      activeRevisionsMode: 'Single'   // Only one revision active — no blue-green needed for a worker
+      activeRevisionsMode: 'Single'
+      maxInactiveRevisions: 100
+      secrets: [
+        {
+          name: 'connectionstring-postgres'
+          value: postgresConnectionString
+        }
+        {
+          name: 'connectionstring-redis'
+          value: redisConnectionString
+        }
+      ]
     }
     template: {
-      revisionSuffix: 'rev-${uniqueString(workerImageTag)}'
       scale: {
-        minReplicas: 1
-        maxReplicas: 1    // Never scale out — concurrent syncs would race on upserts
+        minReplicas: 0
+        maxReplicas: 1
       }
       containers: [
         {
-          name: 'sync'
+          name: 'infinity-sync'
           image: '${registryBase}/sync:${workerImageTag}'
-          resources: { cpu: json('0.25'), memory: '0.5Gi' }
+          resources: {
+            cpu: json('0.25')
+            memory: '0.5Gi'
+          }
           env: [
-            { name: 'DOTNET_ENVIRONMENT',          value: environment }
-            { name: 'ConnectionStrings__Postgres',  value: postgresConnectionString }
-            { name: 'ConnectionStrings__Redis',     value: redisConnectionString }
-            { name: 'Erp__ProductsUrl',    value: 'https://ncrecruitmentpubweu.blob.core.windows.net/cases/ecom/products-sample-v1.json' }
-            { name: 'Erp__CategoriesUrl',  value: 'https://ncrecruitmentpubweu.blob.core.windows.net/cases/ecom/categories-sample-v1.json' }
-          ]
-          probes: [
             {
-              // Liveness only — no readiness needed since the worker receives no traffic.
-              // If the process hangs, Container Apps will restart it.
-              type: 'Liveness'
-              httpGet: { path: '/health', port: 8081 }
-              initialDelaySeconds: 15
-              periodSeconds: 60
-              failureThreshold: 3
+              name: 'Erp__ProductsUrl'
+              value: 'https://ncrecruitmentpubweu.blob.core.windows.net/cases/ecom/products-sample-v1.json'
+            }
+            {
+              name: 'Erp__CategoriesUrl'
+              value: 'https://ncrecruitmentpubweu.blob.core.windows.net/cases/ecom/categories-sample-v1.json'
+            }
+            {
+              name: 'SyncWorker__Interval'
+              value: '24:00:00'
+            }
+            {
+              name: 'ConnectionStrings__Postgres'
+              secretRef: 'connectionstring-postgres'
+            }
+            {
+              name: 'ConnectionStrings__Redis'
+              secretRef: 'connectionstring-redis'
+            }
+            {
+              name: 'Logging__LogLevel__Default'
+              value: 'Warning'
+            }
+            {
+              name: 'Logging__LogLevel__Microsoft.AspNetCore'
+              value: 'Warning'
             }
           ]
         }
@@ -171,5 +381,5 @@ resource syncWorker 'Microsoft.App/containerApps@2023-05-01' = {
   }
 }
 
-// ── Outputs ──────────────────────────────────────────────────────────────────
 output apiUrl string = 'https://${api.properties.configuration.ingress.fqdn}'
+output postgresFqdn string = postgres.properties.fullyQualifiedDomainName
