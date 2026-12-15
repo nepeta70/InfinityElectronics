@@ -8,6 +8,12 @@ param workerImageTag string = apiImageTag
 @description('Azure region')
 param location string = resourceGroup().location
 
+@description('ERP products feed URL')
+param erpProductsUrl string
+
+@description('ERP categories feed URL')
+param erpCategoriesUrl string
+
 @secure()
 @description('PostgreSQL administrator login')
 param postgresAdministratorLogin string
@@ -346,14 +352,8 @@ resource syncWorker 'Microsoft.App/containerApps@2023-05-01' = {
             memory: '0.5Gi'
           }
           env: [
-            {
-              name: 'Erp__ProductsUrl'
-              value: 'https://ncrecruitmentpubweu.blob.core.windows.net/cases/ecom/products-sample-v1.json'
-            }
-            {
-              name: 'Erp__CategoriesUrl'
-              value: 'https://ncrecruitmentpubweu.blob.core.windows.net/cases/ecom/categories-sample-v1.json'
-            }
+            { name: 'Erp__ProductsUrl',  value: erpProductsUrl }
+            { name: 'Erp__CategoriesUrl', value: erpCategoriesUrl }
             {
               name: 'SyncWorker__Interval'
               value: '24:00:00'
