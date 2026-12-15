@@ -98,7 +98,6 @@ resource redis 'Microsoft.App/containerApps@2023-05-01' = {
           name: 'redis-pwd'
           value: redisPassword
         }
-        { name: 'api-key', value: apiKey }
       ]
       ingress: {
         external: false
@@ -216,6 +215,7 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = {
           name: 'microsoft-provider-authentication-secret'
           value: microsoftProviderAuthenticationSecret
         }
+        { name: 'api-key', value: apiKey }
       ]
       ingress: {
         external: true
