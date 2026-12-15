@@ -1,7 +1,10 @@
-name: Bicep What-If — InfinityElectronics
+name: "Bicep What-If - InfinityElectronics"
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - nepeta70/issue7
 
 permissions:
   contents: read
