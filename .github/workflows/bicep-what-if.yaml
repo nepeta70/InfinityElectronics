@@ -45,9 +45,11 @@ jobs:
             --parameters \
               apiImageTag=latest \
               workerImageTag=latest \
+              erpProductsUrl="$ERP_PRODUCTS_URL" \
+              erpCategoriesUrl="$ERP_CATEGORIES_URL"
               postgresAdministratorLogin="$POSTGRES_ADMIN_LOGIN" \
               postgresAdministratorPassword="$POSTGRES_ADMIN_PASSWORD" \
               postgresConnectionString="$POSTGRES_CONNECTION_STRING" \
               redisConnectionString="$REDIS_CONNECTION_STRING" \
-              redisPassword="$REDIS_PASSWORD" \
+              redisPassword="$REDIS_PASSWORD" \              
               microsoftProviderAuthenticationSecret="$MICROSOFT_PROVIDER_AUTHENTICATION_SECRET"
