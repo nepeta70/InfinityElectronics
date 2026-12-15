@@ -31,6 +31,8 @@ jobs:
 
       - name: Azure What-If
         env:
+          ERP_PRODUCTS_URL: ${{ vars.ERP_PRODUCTS_URL }}
+          ERP_CATEGORIES_URL: ${{ vars.ERP_CATEGORIES_URL }}
           POSTGRES_ADMIN_LOGIN: ${{ secrets.POSTGRES_ADMIN_LOGIN }}
           POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
           POSTGRES_CONNECTION_STRING: ${{ secrets.POSTGRES_CONNECTION_STRING }}
