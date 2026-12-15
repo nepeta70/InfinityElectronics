@@ -38,6 +38,10 @@ param redisPassword string
 @description('Microsoft provider authentication secret')
 param microsoftProviderAuthenticationSecret string
 
+@secure()
+@description('API key used to protect the API')
+param apiKey string
+
 var registryBase = 'ghcr.io/nepeta70/infinity-electronics'
 
 // Existing Container Apps Environment
@@ -88,12 +92,13 @@ resource redis 'Microsoft.App/containerApps@2023-05-01' = {
     managedEnvironmentId: containerEnv.id
     configuration: {
       activeRevisionsMode: 'Single'
-      maxInactiveRevisions: 100
+      maxInactiveRevisions: 10
       secrets: [
         {
           name: 'redis-pwd'
           value: redisPassword
         }
+        { name: 'api-key', value: apiKey }
       ]
       ingress: {
         external: false
@@ -197,7 +202,7 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = {
     managedEnvironmentId: containerEnv.id
     configuration: {
       activeRevisionsMode: 'Single'
-      maxInactiveRevisions: 100
+      maxInactiveRevisions: 10
       secrets: [
         {
           name: 'connectionstring-postgres'
@@ -326,7 +331,7 @@ resource syncWorker 'Microsoft.App/containerApps@2023-05-01' = {
     managedEnvironmentId: containerEnv.id
     configuration: {
       activeRevisionsMode: 'Single'
-      maxInactiveRevisions: 100
+      maxInactiveRevisions: 10
       secrets: [
         {
           name: 'connectionstring-postgres'
