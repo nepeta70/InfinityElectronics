@@ -45,3 +45,9 @@ TestResults/
 #########################
 [Tt]humbs.db
 *.DS_Store
+
+# Generated ARM template
+/deploy/main.json
+
+# Environment variables
+.env
