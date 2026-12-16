@@ -64,6 +64,7 @@ resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2026-10-01' = {
     administratorLoginPassword: postgresAdministratorPassword
     version: '18'
     backup: {
+      immutableBackup: 'Disabled'
       backupRetentionDays: 7
       geoRedundantBackup: 'Disabled'
     }
@@ -80,6 +81,13 @@ resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2026-10-01' = {
       iops: 120
       autoGrow: 'Disabled'
     }
+    authConfig: {
+      activeDirectoryAuth: 'Disabled'
+    }
+    dataEncryption: {
+      type: 'SystemManaged'
+    }
+    fipsMode: 'Disabled'
   }
 }
 
@@ -90,6 +98,7 @@ resource redis 'Microsoft.App/containerApps@2026-07-01' = {
   location: location
   properties: {
     managedEnvironmentId: containerEnv.id
+    workloadProfileName: 'Consumption'
     configuration: {
       activeRevisionsMode: 'Single'
       maxInactiveRevisions: 10
@@ -177,6 +186,8 @@ resource redis 'Microsoft.App/containerApps@2026-07-01' = {
       scale: {
         minReplicas: 0
         maxReplicas: 1
+        cooldownPeriod: 300
+        pollingInterval: 30
         rules: [
           {
             name: 'tcp-scaler'
