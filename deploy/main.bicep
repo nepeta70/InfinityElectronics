@@ -216,6 +216,7 @@ resource api 'Microsoft.App/containerApps@2026-07-01' = {
   location: location
   properties: {
     managedEnvironmentId: containerEnv.id
+    workloadProfileName: 'Consumption'
     configuration: {
       activeRevisionsMode: 'Single'
       maxInactiveRevisions: 10
@@ -237,7 +238,7 @@ resource api 'Microsoft.App/containerApps@2026-07-01' = {
       ingress: {
         external: true
         targetPort: 5080
-        transport: 'http'
+        transport: 'Auto'
         stickySessions: {
           affinity: 'none'
         }
@@ -253,6 +254,8 @@ resource api 'Microsoft.App/containerApps@2026-07-01' = {
       scale: {
         minReplicas: 0
         maxReplicas: 2
+        cooldownPeriod: 300
+        pollingInterval: 30
         rules: [
           {
             name: 'http-scaler'
@@ -376,6 +379,7 @@ resource syncWorker 'Microsoft.App/containerApps@2026-07-01' = {
   location: location
   properties: {
     managedEnvironmentId: containerEnv.id
+    workloadProfileName: 'Consumption'
     configuration: {
       activeRevisionsMode: 'Single'
       maxInactiveRevisions: 10
