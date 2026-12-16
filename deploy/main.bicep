@@ -378,8 +378,8 @@ resource apiResiliencyPolicy 'Microsoft.App/containerApps/resiliencyPolicies@202
       maxEjectionPercent: 100
     }
     httpConnectionPool: {
-      http1MaxPendingRequests: 100
-      http2MaxRequests: 100
+      http1MaxPendingRequests: 1024
+      http2MaxRequests: 1024
     }
   }
 }
