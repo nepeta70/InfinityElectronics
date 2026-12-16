@@ -249,6 +249,7 @@ resource api 'Microsoft.App/containerApps@2026-07-01' = {
       ingress: {
         external: true
         targetPort: 5080
+        exposedPort: 0
         transport: 'Auto'
         stickySessions: {
           affinity: 'none'
