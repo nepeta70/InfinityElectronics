@@ -46,13 +46,13 @@ var registryBase = 'ghcr.io/nepeta70/infinity-electronics'
 
 // Existing Container Apps Environment
 
-resource containerEnv 'Microsoft.App/managedEnvironments@2023-05-01' existing = {
+resource containerEnv 'Microsoft.App/managedEnvironments@2026-07-01' existing = {
   name: 'infinity'
 }
 
 // PostgreSQL Flexible Server
 
-resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2025-08-01' = {
+resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2026-10-01' = {
   name: 'infinity-postgres'
   location: location
   sku: {
@@ -85,7 +85,7 @@ resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2025-08-01' = {
 
 // Redis Container App
 
-resource redis 'Microsoft.App/containerApps@2023-05-01' = {
+resource redis 'Microsoft.App/containerApps@2026-07-01' = {
   name: 'redis'
   location: location
   properties: {
@@ -194,7 +194,7 @@ resource redis 'Microsoft.App/containerApps@2023-05-01' = {
 
 // API Container App
 
-resource api 'Microsoft.App/containerApps@2023-05-01' = {
+resource api 'Microsoft.App/containerApps@2026-07-01' = {
   name: 'infinity-api'
   location: location
   properties: {
@@ -317,14 +317,14 @@ resource api 'Microsoft.App/containerApps@2023-05-01' = {
             }
           ]
         }
-      ]
+      ]    
     }
   }
 }
 
 // ERP Sync Worker Container App
 
-resource syncWorker 'Microsoft.App/containerApps@2023-05-01' = {
+resource syncWorker 'Microsoft.App/containerApps@2026-07-01' = {
   name: 'infinity-sync'
   location: location
   properties: {
