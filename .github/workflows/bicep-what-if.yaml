@@ -34,6 +34,7 @@ jobs:
           ERP_PRODUCTS_URL: ${{ vars.ERP_PRODUCTS_URL }}
           ERP_CATEGORIES_URL: ${{ vars.ERP_CATEGORIES_URL }}
           API_KEY: ${{ secrets.API_KEY }}
+          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
           POSTGRES_ADMIN_LOGIN: ${{ secrets.POSTGRES_ADMIN_LOGIN }}
           POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
           POSTGRES_CONNECTION_STRING: ${{ secrets.POSTGRES_CONNECTION_STRING }}
@@ -51,6 +52,7 @@ jobs:
               erpProductsUrl="$ERP_PRODUCTS_URL" \
               erpCategoriesUrl="$ERP_CATEGORIES_URL" \
               apiKey="$apiKey" \
+              ghcrPullToken="$GHCR_PULL_TOKEN" \
               postgresAdministratorLogin="$POSTGRES_ADMIN_LOGIN" \
               postgresAdministratorPassword="$POSTGRES_ADMIN_PASSWORD" \
               postgresConnectionString="$POSTGRES_CONNECTION_STRING" \
