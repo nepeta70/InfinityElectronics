@@ -42,6 +42,10 @@ param microsoftProviderAuthenticationSecret string
 @description('API key used to protect the API')
 param apiKey string
 
+@secure()
+@description('GitHub PAT (read:packages) used by Container Apps to pull from GHCR')
+param ghcrPullToken string
+
 var registryBase = 'ghcr.io/nepeta70/infinity-electronics'
 
 // Existing Container Apps Environment
@@ -82,6 +86,7 @@ resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2026-10-01' = {
       autoGrow: 'Disabled'
     }
     authConfig: {
+      passwordAuth: 'Enabled'
       activeDirectoryAuth: 'Disabled'
     }
     dataEncryption: {
@@ -102,7 +107,15 @@ resource redis 'Microsoft.App/containerApps@2026-07-01' = {
     configuration: {
       activeRevisionsMode: 'Single'
       maxInactiveRevisions: 10
+        registries: [
+        {
+          server: 'ghcr.io'
+          username: 'nepeta70'
+          passwordSecretRef: 'ghcr-token'
+        }
+      ]
       secrets: [
+        { name: 'ghcr-token', value: ghcrPullToken }
         {
           name: 'redis-pwd'
           value: redisPassword
@@ -395,7 +408,15 @@ resource syncWorker 'Microsoft.App/containerApps@2026-07-01' = {
     configuration: {
       activeRevisionsMode: 'Single'
       maxInactiveRevisions: 10
+      registries: [
+        {
+          server: 'ghcr.io'
+          username: 'nepeta70'
+          passwordSecretRef: 'ghcr-token'
+        }
+      ]
       secrets: [
+        { name: 'ghcr-token', value: ghcrPullToken }
         {
           name: 'connectionstring-postgres'
           value: postgresConnectionString
