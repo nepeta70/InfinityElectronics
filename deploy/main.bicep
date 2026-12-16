@@ -46,7 +46,7 @@ param apiKey string
 @description('GitHub PAT (read:packages) used by Container Apps to pull from GHCR')
 param ghcrPullToken string
 
-var registryBase = 'ghcr.io/nepeta70/infinity-electronics'
+var registryBase = 'ghcr.io/nepeta70/infinityelectronics'
 
 // Existing Container Apps Environment
 
