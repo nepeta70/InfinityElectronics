@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - nepeta70/issue7
+      - main
 
 permissions:
   contents: read
