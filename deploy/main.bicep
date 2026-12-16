@@ -192,6 +192,23 @@ resource redis 'Microsoft.App/containerApps@2026-07-01' = {
   }
 }
 
+resource redisResiliencyPolicy 'Microsoft.App/containerApps/resiliencyPolicies@2026-03-02-preview' = {
+  parent: redis
+  name: 'redis-resiliency'
+  properties: {
+    tcpConnectionPool: {
+      maxConnections: 100
+    }
+    tcpRetryPolicy: {
+      maxConnectAttempts: 3
+    }
+    timeoutPolicy: {
+      connectionTimeoutInSeconds: 5
+      responseTimeoutInSeconds: 15
+    }
+  }
+}
+
 // API Container App
 
 resource api 'Microsoft.App/containerApps@2026-07-01' = {
@@ -220,7 +237,7 @@ resource api 'Microsoft.App/containerApps@2026-07-01' = {
       ingress: {
         external: true
         targetPort: 5080
-        transport: 'auto'
+        transport: 'http'
         stickySessions: {
           affinity: 'none'
         }
@@ -318,6 +335,36 @@ resource api 'Microsoft.App/containerApps@2026-07-01' = {
           ]
         }
       ]    
+    }
+  }
+}
+
+resource apiResiliencyPolicy 'Microsoft.App/containerApps/resiliencyPolicies@2026-03-02-preview' = {
+  parent: api
+  name: 'infinity-api-resiliency'
+  properties: {
+    timeoutPolicy: {
+      connectionTimeoutInSeconds: 10
+      responseTimeoutInSeconds: 60
+    }
+    httpRetryPolicy: {
+      maxRetries: 3
+      retryBackOff: {
+        initialDelayInMilliseconds: 1000
+        maxIntervalInMilliseconds: 10000
+      }
+      matches: {
+        errors: [ '5xx' ]
+      }
+    }
+    circuitBreakerPolicy: {
+      consecutiveErrors: 5
+      intervalInSeconds: 10
+      maxEjectionPercent: 100
+    }
+    httpConnectionPool: {
+      http1MaxPendingRequests: 100
+      http2MaxRequests: 100
     }
   }
 }
