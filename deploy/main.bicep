@@ -409,6 +409,8 @@ resource syncWorker 'Microsoft.App/containerApps@2026-07-01' = {
       scale: {
         minReplicas: 0
         maxReplicas: 1
+        cooldownPeriod: 300
+        pollingInterval: 30
       }
       containers: [
         {
