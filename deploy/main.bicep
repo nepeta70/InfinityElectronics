@@ -107,15 +107,7 @@ resource redis 'Microsoft.App/containerApps@2026-07-01' = {
     configuration: {
       activeRevisionsMode: 'Single'
       maxInactiveRevisions: 10
-        registries: [
-        {
-          server: 'ghcr.io'
-          username: 'nepeta70'
-          passwordSecretRef: 'ghcr-token'
-        }
-      ]
       secrets: [
-        { name: 'ghcr-token', value: ghcrPullToken }
         {
           name: 'redis-pwd'
           value: redisPassword
@@ -244,7 +236,17 @@ resource api 'Microsoft.App/containerApps@2026-07-01' = {
     configuration: {
       activeRevisionsMode: 'Single'
       maxInactiveRevisions: 10
+      registries: [
+      {
+        server: 'ghcr.io'
+        username: 'nepeta70'
+        passwordSecretRef: 'ghcr-token'
+      }]
       secrets: [
+        {
+          name: 'ghcr-token'
+          value: ghcrPullToken
+        }
         {
           name: 'connectionstring-postgres'
           value: postgresConnectionString
@@ -416,7 +418,10 @@ resource syncWorker 'Microsoft.App/containerApps@2026-07-01' = {
         }
       ]
       secrets: [
-        { name: 'ghcr-token', value: ghcrPullToken }
+        {
+          name: 'ghcr-token'
+          value: ghcrPullToken
+        }
         {
           name: 'connectionstring-postgres'
           value: postgresConnectionString
