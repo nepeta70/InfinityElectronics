@@ -7,6 +7,10 @@ permissions:
   contents: read
   id-token: write
 
+concurrency:
+  group: deploy-azure-${{ github.ref }}
+  cancel-in-progress: true  
+
 jobs:
   deploy:
     name: Deploy Azure infrastructure

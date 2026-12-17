@@ -7,6 +7,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: bicep-infrastructure-verification-${{ github.ref }}
+  cancel-in-progress: true
+  
 env:
   BICEP_FILE: deploy/main.bicep
 
