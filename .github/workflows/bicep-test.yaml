@@ -1,0 +1,97 @@
+
+name: Bicep Infrastructure Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  BICEP_FILE: deploy/main.bicep
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  what-if:
+    name: Validate Azure infrastructure changes
+    runs-on: ubuntu-latest
+    environment: Production
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Run Bicep Linter
+        run: az bicep build --file "$BICEP_FILE"
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Azure Validate
+        env:
+          ERP_PRODUCTS_URL: ${{ vars.ERP_PRODUCTS_URL }}
+          ERP_CATEGORIES_URL: ${{ vars.ERP_CATEGORIES_URL }}
+          API_KEY: ${{ secrets.API_KEY }}
+          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          POSTGRES_ADMIN_LOGIN: ${{ secrets.POSTGRES_ADMIN_LOGIN }}
+          POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+          POSTGRES_CONNECTION_STRING: ${{ secrets.POSTGRES_CONNECTION_STRING }}
+          REDIS_CONNECTION_STRING: ${{ secrets.REDIS_CONNECTION_STRING }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          MICROSOFT_PROVIDER_AUTHENTICATION_SECRET: ${{ secrets.MICROSOFT_PROVIDER_AUTHENTICATION_SECRET }}
+        shell: bash
+        run: |
+          az deployment group validate \
+            --resource-group infinity \
+            --template-file "$BICEP_FILE" \
+            --parameters \
+              apiImageTag=latest \
+              workerImageTag=latest \
+              erpProductsUrl="$ERP_PRODUCTS_URL" \
+              erpCategoriesUrl="$ERP_CATEGORIES_URL" \
+              apiKey="$API_KEY" \
+              ghcrPullToken="$GHCR_PULL_TOKEN" \
+              postgresAdministratorLogin="$POSTGRES_ADMIN_LOGIN" \
+              postgresAdministratorPassword="$POSTGRES_ADMIN_PASSWORD" \
+              postgresConnectionString="$POSTGRES_CONNECTION_STRING" \
+              redisConnectionString="$REDIS_CONNECTION_STRING" \
+              redisPassword="$REDIS_PASSWORD" \
+              microsoftProviderAuthenticationSecret="$MICROSOFT_PROVIDER_AUTHENTICATION_SECRET"
+
+      - name: Azure What-If
+        env:
+          ERP_PRODUCTS_URL: ${{ vars.ERP_PRODUCTS_URL }}
+          ERP_CATEGORIES_URL: ${{ vars.ERP_CATEGORIES_URL }}
+          API_KEY: ${{ secrets.API_KEY }}
+          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          POSTGRES_ADMIN_LOGIN: ${{ secrets.POSTGRES_ADMIN_LOGIN }}
+          POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+          POSTGRES_CONNECTION_STRING: ${{ secrets.POSTGRES_CONNECTION_STRING }}
+          REDIS_CONNECTION_STRING: ${{ secrets.REDIS_CONNECTION_STRING }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          MICROSOFT_PROVIDER_AUTHENTICATION_SECRET: ${{ secrets.MICROSOFT_PROVIDER_AUTHENTICATION_SECRET }}
+        shell: bash
+        run: |
+          az deployment group what-if \
+            --resource-group infinity \
+            --template-file "$BICEP_FILE" \
+            --parameters \
+              apiImageTag=latest \
+              workerImageTag=latest \
+              erpProductsUrl="$ERP_PRODUCTS_URL" \
+              erpCategoriesUrl="$ERP_CATEGORIES_URL" \
+              apiKey="$API_KEY" \
+              ghcrPullToken="$GHCR_PULL_TOKEN" \
+              postgresAdministratorLogin="$POSTGRES_ADMIN_LOGIN" \
+              postgresAdministratorPassword="$POSTGRES_ADMIN_PASSWORD" \
+              postgresConnectionString="$POSTGRES_CONNECTION_STRING" \
+              redisConnectionString="$REDIS_CONNECTION_STRING" \
+              redisPassword="$REDIS_PASSWORD" \
+              microsoftProviderAuthenticationSecret="$MICROSOFT_PROVIDER_AUTHENTICATION_SECRET"
